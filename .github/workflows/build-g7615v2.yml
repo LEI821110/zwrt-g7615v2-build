@@ -2,6 +2,11 @@ name: Build ZWRT G7615V2
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/build-g7615v2.yml'
 
 permissions:
   contents: write
