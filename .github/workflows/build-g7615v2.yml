@@ -43,15 +43,15 @@ jobs:
 
       - name: Generate G7615V2 config
         run: |
-          cat > .config <<'EOF'
-CONFIG_TARGET_zte=y
-CONFIG_TARGET_zte_zx279133=y
-CONFIG_TARGET_zte_zx279133_DEVICE_zte_g7615v2=y
-CONFIG_PACKAGE_kmod-mt7915e=y
-CONFIG_PACKAGE_kmod-mt7916-firmware=y
-CONFIG_PACKAGE_wpad-openssl=y
-CONFIG_PACKAGE_zte-mtwifi-support=y
-EOF
+          printf '%s\n' \
+            'CONFIG_TARGET_zte=y' \
+            'CONFIG_TARGET_zte_zx279133=y' \
+            'CONFIG_TARGET_zte_zx279133_DEVICE_zte_g7615v2=y' \
+            'CONFIG_PACKAGE_kmod-mt7915e=y' \
+            'CONFIG_PACKAGE_kmod-mt7916-firmware=y' \
+            'CONFIG_PACKAGE_wpad-openssl=y' \
+            'CONFIG_PACKAGE_zte-mtwifi-support=y' \
+            > .config
           make defconfig
           echo '--- final target/profile ---'
           grep -E '^CONFIG_TARGET_zte|^CONFIG_TARGET_zte_zx279133_DEVICE|^CONFIG_PACKAGE_kmod-mt7915e|^CONFIG_PACKAGE_zte-mtwifi-support' .config
