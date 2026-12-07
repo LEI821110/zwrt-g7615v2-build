@@ -1,0 +1,86 @@
+name: Build ZWRT G7615V2
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+
+    steps:
+      - name: Checkout ZWRT source
+        uses: actions/checkout@v4
+        with:
+          repository: fxfall/ZWRT
+          ref: master
+          fetch-depth: 1
+
+      - name: Install build dependencies
+        run: |
+          sudo apt update -y
+          sudo apt install -y ack antlr3 asciidoc autoconf automake autopoint binutils bison build-essential \
+            bzip2 ccache clang cmake cpio curl device-tree-compiler ecj fastjar flex gawk gettext gcc-multilib \
+            g++-multilib git gnutls-dev gperf haveged help2man intltool lib32gcc-s1 libc6-dev-i386 libelf-dev \
+            libglib2.0-dev libgmp3-dev libltdl-dev libmpc-dev libmpfr-dev libncurses-dev libpython3-dev \
+            libreadline-dev libssl-dev libtool libyaml-dev libz-dev lld llvm lrzsz mkisofs msmtp nano \
+            ninja-build p7zip p7zip-full patch pkgconf python3 python3-pip python3-ply python3-docutils \
+            python3-pyelftools qemu-utils re2c rsync scons squashfs-tools subversion swig texinfo uglifyjs \
+            upx-ucl unzip vim wget xmlto xxd zlib1g-dev zstd
+
+      - name: Init feeds
+        run: |
+          ./scripts/feeds update -a
+          ./scripts/feeds install -a
+
+      - name: Generate G7615V2 config
+        run: |
+          cat > .config <<'EOF'
+CONFIG_TARGET_zte=y
+CONFIG_TARGET_zte_zx279133=y
+CONFIG_TARGET_zte_zx279133_DEVICE_zte_g7615v2=y
+CONFIG_PACKAGE_kmod-mt7915e=y
+CONFIG_PACKAGE_kmod-mt7916-firmware=y
+CONFIG_PACKAGE_wpad-openssl=y
+CONFIG_PACKAGE_zte-mtwifi-support=y
+EOF
+          make defconfig
+          echo '--- final target/profile ---'
+          grep -E '^CONFIG_TARGET_zte|^CONFIG_TARGET_zte_zx279133_DEVICE|^CONFIG_PACKAGE_kmod-mt7915e|^CONFIG_PACKAGE_zte-mtwifi-support' .config
+          echo '--- initramfs ---'
+          grep -i 'INITRAMFS' .config | head -20
+
+      - name: Download sources
+        run: |
+          make download -j$(nproc) || (echo 'parallel download failed, retry serial' && make download -j1 V=s)
+
+      - name: Build firmware
+        run: |
+          make -j$(nproc) || (echo 'parallel build failed, retry serial with logs' && make -j1 V=s)
+
+      - name: List output
+        run: |
+          ls -lh bin/targets/zte/zx279133/ || true
+          echo '--- g7615v2 files ---'
+          ls -lh bin/targets/zte/zx279133/*g7615v2* || true
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: zwrt-g7615v2-firmware
+          path: bin/targets/zte/zx279133/*g7615v2*
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="g7615v2-$(date +%Y%m%d-%H%M)"
+          gh release create "$TAG" bin/targets/zte/zx279133/*g7615v2* \
+            --repo "${{ github.repository }}" \
+            --title "ZWRT G7615V2 ($TAG)" \
+            --notes "Auto build from fxfall/ZWRT master. Profile: zte_g7615v2 (zx279133). Includes open mt76 (kmod-mt7915e) + mt7916 firmware. Separate initramfs.itb generated for safe RAM boot. Test build - verify on device before flashing."
