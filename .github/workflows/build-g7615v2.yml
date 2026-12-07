@@ -24,6 +24,20 @@ jobs:
           ref: master
           fetch-depth: 1
 
+      - name: Free disk space
+        run: |
+          echo "--- before cleanup ---"
+          df -h /
+          sudo rm -rf /usr/share/dotnet
+          sudo rm -rf /opt/ghc
+          sudo rm -rf /opt/hostedtoolcache/CodeQL
+          sudo rm -rf /usr/local/lib/android
+          sudo rm -rf /usr/local/share/boost
+          sudo rm -rf "$AGENT_TOOLSDIRECTORY"
+          sudo apt-get clean
+          echo "--- after cleanup ---"
+          df -h /
+
       - name: Install build dependencies
         run: |
           sudo apt update -y
