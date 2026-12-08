@@ -25,6 +25,15 @@ jobs:
           ref: master
           fetch-depth: 1
 
+      - name: Enable DEVMEM (PCIe retrain debugging)
+        run: |
+          CFG=target/linux/zte/zx279133/config-7.3
+          if grep -q '^CONFIG_DEVMEM' $CFG; then sed -i 's/^CONFIG_DEVMEM=.*/CONFIG_DEVMEM=y/' $CFG; else echo 'CONFIG_DEVMEM=y' >> $CFG; fi
+          if grep -q '^CONFIG_STRICT_DEVMEM' $CFG; then sed -i 's/^CONFIG_STRICT_DEVMEM=.*/# CONFIG_STRICT_DEVMEM is not set/' $CFG; else echo '# CONFIG_STRICT_DEVMEM is not set' >> $CFG; fi
+          if grep -q '^CONFIG_IO_STRICT_DEVMEM' $CFG; then sed -i 's/^CONFIG_IO_STRICT_DEVMEM=.*/# CONFIG_IO_STRICT_DEVMEM is not set/' $CFG; else echo '# CONFIG_IO_STRICT_DEVMEM is not set' >> $CFG; fi
+          echo '--- devmem cfg ---'
+          grep -E 'DEVMEM' $CFG || true
+
       - name: Free disk space
         run: |
           echo "--- before cleanup ---"
