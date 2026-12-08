@@ -70,8 +70,8 @@ jobs:
           test "$(md5sum files/lib/firmware/mediatek/mt7916_eeprom.bin | cut -d' ' -f1)" = "682da9fd744bb45a9269c934b98217f4"
           PF=package/zte/zte-mtwifi-support/files/81_zte_mtwifi_caldata
           test -f "$PF"
-          sed -i 's|ln -sf "$stage_mt76" /lib/firmware/mt7916_eeprom.bin|[ -s /lib/firmware/mt7916_eeprom.bin ] || ln -sf "$stage_mt76" /lib/firmware/mt7916_eeprom.bin|' "$PF"
-          sed -i 's|ln -sf "$stage_mt76" /lib/firmware/mediatek/mt7916_eeprom.bin|[ -s /lib/firmware/mediatek/mt7916_eeprom.bin ] || ln -sf "$stage_mt76" /lib/firmware/mediatek/mt7916_eeprom.bin|' "$PF"
+          sed -i 's#ln -sf "$stage_mt76" /lib/firmware/mt7916_eeprom.bin#[ -s /lib/firmware/mt7916_eeprom.bin ] || ln -sf "$stage_mt76" /lib/firmware/mt7916_eeprom.bin#' "$PF"
+          sed -i 's#ln -sf "$stage_mt76" /lib/firmware/mediatek/mt7916_eeprom.bin#[ -s /lib/firmware/mediatek/mt7916_eeprom.bin ] || ln -sf "$stage_mt76" /lib/firmware/mediatek/mt7916_eeprom.bin#' "$PF"
           echo "--- guarded preinit (must show [ -s ... ] || ln -sf) ---"
           grep -nE 'stage_mt76.*ln -sf|-s /lib/firmware' "$PF"
           grep -Fq '[ -s /lib/firmware/mediatek/mt7916_eeprom.bin ] || ln -sf' "$PF"
