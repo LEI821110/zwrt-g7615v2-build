@@ -25,6 +25,13 @@ jobs:
           ref: master
           fetch-depth: 1
 
+      - name: Patch PCIe driver (force full SerDes init for both RCs)
+        run: |
+          P=target/linux/zte/patches-7.3/242-pci-zx279133-pcie.patch
+          echo 'cD0idGFyZ2V0L2xpbnV4L3p0ZS9wYXRjaGVzLTcuMy8yNDItcGNpLXp4Mjc5MTMzLXBjaWUucGF0Y2giCnNyYz1vcGVuKHAsZW5jb2Rpbmc9InV0Zi04IikucmVhZCgpCmE9IitcdGlmIChyZWFkbChwY2llLT5jc3JfYmFzZSArIFpYX1BDSUVfQ1NSX0xJTktfU1RBVFVTKSAmIgpiPSIrXHQgICAgWlhfUENJRV9DU1JfUkRMSF9YTUxIX1VQKSB7Igphc3NlcnQgc3JjLmNvdW50KGEpPT0xIGFuZCBzcmMuY291bnQoYik9PTEsIChzcmMuY291bnQoYSksIHNyYy5jb3VudChiKSkKc3JjPXNyYy5yZXBsYWNlKGEsICIrXHRpZiAoMCAmJiAocmVhZGwocGNpZS0+Y3NyX2Jhc2UgKyBaWF9QQ0lFX0NTUl9MSU5LX1NUQVRVUykgJiIpCnNyYz1zcmMucmVwbGFjZShiLCAiK1x0ICAgIFpYX1BDSUVfQ1NSX1JETEhfWE1MSF9VUCkpIHsiKQpvcGVuKHAsInciLGVuY29kaW5nPSJ1dGYtOCIpLndyaXRlKHNyYykKcHJpbnQoIlBDSUVfUEFUQ0hfT0siKQo=' | base64 -d > /tmp/pch.py
+          python3 /tmp/pch.py
+          sed -n '810,826p' $P
+
       - name: Enable DEVMEM (PCIe retrain debugging)
         run: |
           CFG=target/linux/zte/zx279133/config-7.3
