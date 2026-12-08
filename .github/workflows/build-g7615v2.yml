@@ -24,14 +24,16 @@ jobs:
           ref: master
           fetch-depth: 1
 
-      - name: Patch PCIe driver (force full SerDes init for both RCs)
+      - name: Patch PCIe driver (full SerDes init + pcie1 PERST retry)
         run: |
           P=target/linux/zte/patches-7.3/242-pci-zx279133-pcie.patch
           test -f "$P"
-          echo 'cD0idGFyZ2V0L2xpbnV4L3p0ZS9wYXRjaGVzLTcuMy8yNDItcGNpLXp4Mjc5MTMzLXBjaWUucGF0Y2giCnNyYz1vcGVuKHAsZW5jb2Rpbmc9InV0Zi04IikucmVhZCgpCmE9IitcdGlmIChyZWFkbChwY2llLT5jc3JfYmFzZSArIFpYX1BDSUVfQ1NSX0xJTktfU1RBVFVTKSAmIgpiPSIrXHQgICAgWlhfUENJRV9DU1JfUkRMSF9YTUxIX1VQKSB7Igphc3NlcnQgc3JjLmNvdW50KGEpPT0xIGFuZCBzcmMuY291bnQoYik9PTEsIChzcmMuY291bnQoYSksIHNyYy5jb3VudChiKSkKc3JjPXNyYy5yZXBsYWNlKGEsICIrXHRpZiAoMCAmJiAocmVhZGwocGNpZS0+Y3NyX2Jhc2UgKyBaWF9QQ0lFX0NTUl9MSU5LX1NUQVRVUykgJiIpCnNyYz1zcmMucmVwbGFjZShiLCAiK1x0ICAgIFpYX1BDSUVfQ1NSX1JETEhfWE1MSF9VUCkpIHsiKQpvcGVuKHAsInciLGVuY29kaW5nPSJ1dGYtOCIpLndyaXRlKHNyYykKcHJpbnQoIlBDSUVfUEFUQ0hfT0siKQo=' | base64 -d > /tmp/pch.py
+          echo 'IyEvdXNyL2Jpbi9lbnYgcHl0aG9uMwoiIiJSdW5uZXItc2lkZSBwYXRjaCBmb3IgMjQyLXBjaS16eDI3OTEzMy1wY2llLnBhdGNoIChidWlsZCBzZXJ2ZXIpLgoKRm91ciB0YXJnZXRlZCBjaGFuZ2VzLCBlYWNoIGFzc2VydGVkIHRvIG1hdGNoIGV4YWN0bHkgb25jZToKCiAxLiBLZWVwIHRoZSAiZGlzYWJsZSBwcmVzZXJ2ZS1saXZlLWxpbmsgc2hvcnQtY2lyY3VpdCIgY2hhbmdlIHRoYXQgcHJvZHVjZWQKICAgIHRoZSBvbmUgc3VjY2Vzc2Z1bCAxNGMzOjc5MDYgZW51bWVyYXRpb24gKGZ1bGwgU2VyRGVzIGluaXQgb24gY29sZCBib290KS4KIDIuIFJldmVydCA5YzRjNDNiM2E2J3MgUEhZIHNldHRsZSBkZWxheSA1MDBtcyAtPiAxMDBtcyAoMTItMDUgYmVoYXZpb3VyKS4KIDMuIERlY2xhcmUgYSByZXRyeSBjb3VudGVyIGluIHN0YXJ0X2xpbmsoKS4KIDQuIEFmdGVyIHRoZSBub3JtYWwgbGluayBicmluZy11cCwgdG9nZ2xlIFBFUlNUIyB1cCB0byAzIHRpbWVzIHRvIHJldHJhaW4KICAgIHRoZSBzZWNvbmQgUkMgKHBjaWUxKSwgd2hpY2ggbmV2ZXIgcnVucyBTZXJEZXMgaW5pdCBiZWNhdXNlIHRoZSBzaGFyZWQKICAgIFBIWSBpbml0aWFsaXNhdGlvbiBpcyBndWFyZGVkIGJ5IGEgZ2xvYmFsIG11dGV4L2ZsYWcuIElzc3VlICM1MyByZXBvcnRzCiAgICB0aGF0IHBjaWUxIHNob3dzIG5vIHNlcmRlcy9QRVJTVC9QSFkgaW5pdCBhY3Rpdml0eSBhdCBhbGwuCiIiIgpwID0gInRhcmdldC9saW51eC96dGUvcGF0Y2hlcy03LjMvMjQyLXBjaS16eDI3OTEzMy1wY2llLnBhdGNoIgpzcmMgPSBvcGVuKHAsIGVuY29kaW5nPSJ1dGYtOCIpLnJlYWQoKQoKYSA9ICgiK1x0LyogUHJlc2VydmUgbGl2ZSBsaW5rIGlmIGJvb3Rsb2FkZXIva2V4ZWMgYWxyZWFkeSB0cmFpbmVkIHRoaXMgUkMgKi9cbiIKICAgICAiK1x0aWYgKHJlYWRsKHBjaWUtPmNzcl9iYXNlICsgWlhfUENJRV9DU1JfTElOS19TVEFUVVMpICZcbiIKICAgICAiK1x0ICAgIFpYX1BDSUVfQ1NSX1JETEhfWE1MSF9VUCkgeyIpCmIgPSAoIitcdC8qIFByZXNlcnZlIGxpdmUgbGluayBpZiBib290bG9hZGVyL2tleGVjIGFscmVhZHkgdHJhaW5lZCB0aGlzIFJDICovXG4iCiAgICAgIitcdGlmICgwICYmIChyZWFkbChwY2llLT5jc3JfYmFzZSArIFpYX1BDSUVfQ1NSX0xJTktfU1RBVFVTKSAmXG4iCiAgICAgIitcdCAgICBaWF9QQ0lFX0NTUl9SRExIX1hNTEhfVVApKSB7IikKYXNzZXJ0IHNyYy5jb3VudChhKSA9PSAxLCAoInNob3J0LWNpcmN1aXQiLCBzcmMuY291bnQoYSkpCnNyYyA9IHNyYy5yZXBsYWNlKGEsIGIpCgpjID0gKCIrXHR3cml0ZWwodmFsIHwgMHgwMDAwMDcwNywgcGNpZS0+cGh5X2Jhc2UgKyAweDAwMCk7XG4iCiAgICAgIitcdG1zbGVlcCg1MDApOyIpCmQgPSAoIitcdHdyaXRlbCh2YWwgfCAweDAwMDAwNzA3LCBwY2llLT5waHlfYmFzZSArIDB4MDAwKTtcbiIKICAgICAiK1x0bXNsZWVwKDEwMCk7IikKYXNzZXJ0IHNyYy5jb3VudChjKSA9PSAxLCAoIm1zbGVlcDUwMCIsIHNyYy5jb3VudChjKSkKc3JjID0gc3JjLnJlcGxhY2UoYywgZCkKCmUgPSAoIitcdHUzMiB2YWw7XG4rXG4iCiAgICAgIitcdHp4Mjc5MTMzX3BjaWVfcHJvZ3JhbV9tc2lfaHcocGNpZSk7XG4iCiAgICAgIitcdHp4Mjc5MTMzX3BjaWVfcHJvZ3JhbV9zcGltb2RlKHBjaWUpOyIpCmYgPSAoIitcdHUzMiB2YWw7XG4rXHRpbnQgcmV0cnk7XG4rXG4iCiAgICAgIitcdHp4Mjc5MTMzX3BjaWVfcHJvZ3JhbV9tc2lfaHcocGNpZSk7XG4iCiAgICAgIitcdHp4Mjc5MTMzX3BjaWVfcHJvZ3JhbV9zcGltb2RlKHBjaWUpOyIpCmFzc2VydCBzcmMuY291bnQoZSkgPT0gMSwgKCJzdGFydF9saW5rIGRlY2wiLCBzcmMuY291bnQoZSkpCnNyYyA9IHNyYy5yZXBsYWNlKGUsIGYpCgpnID0gKCIrXHR9XG4rXG4rXHRyZXR1cm4gMDtcbit9XG4rXG4iCiAgICAgIitzdGF0aWMgdm9pZCB6eDI3OTEzM19wY2llX3N0b3BfbGluayhzdHJ1Y3QgZHdfcGNpZSAqcGNpKSIpCmggPSAoIitcdH1cbiIKICAgICAiK1xuIgogICAgICIrXHQvKiBTZWNvbmQgUkMgKHBjaWUxKSBuZXZlciBydW5zIFNlckRlcyBpbml0IChzaGFyZWQgUEhZIG11dGV4KSwgYW5kIGl0c1xuIgogICAgICIrXHQgKiBlbmRwb2ludCBmcmVxdWVudGx5IG1pc3NlcyB0aGUgaW5pdGlhbCBMVFNTTSB3aW5kb3cuIFRvZ2dsZSBQRVJTVCNcbiIKICAgICAiK1x0ICogdG8gZm9yY2UgYSBmcmVzaCBsaW5rIHRyYWluaW5nLCB1cCB0byAzIGF0dGVtcHRzLiAqL1xuIgogICAgICIrXHRmb3IgKHJldHJ5ID0gMDsgcmV0cnkgPCAzICYmICF6eDI3OTEzM19wY2llX2xpbmtfdXAocGNpKTsgcmV0cnkrKykge1xuIgogICAgICIrXHRcdHZhbCA9IHJlYWRsKHBjaWUtPnN5c19iYXNlICsgcGNpZS0+cGVyc3Rfb2ZmKTtcbiIKICAgICAiK1x0XHR3cml0ZWwodmFsICYgflpYX1NZU19QRVJTVF9SRUxFQVNFLFxuIgogICAgICIrXHRcdCAgICAgICBwY2llLT5zeXNfYmFzZSArIHBjaWUtPnBlcnN0X29mZik7XG4iCiAgICAgIitcdFx0bXNsZWVwKDIwKTtcbiIKICAgICAiK1x0XHR2YWwgPSByZWFkbChwY2llLT5zeXNfYmFzZSArIHBjaWUtPnBlcnN0X29mZik7XG4iCiAgICAgIitcdFx0d3JpdGVsKHZhbCB8IFpYX1NZU19QRVJTVF9SRUxFQVNFLFxuIgogICAgICIrXHRcdCAgICAgICBwY2llLT5zeXNfYmFzZSArIHBjaWUtPnBlcnN0X29mZik7XG4iCiAgICAgIitcdFx0bXNsZWVwKDEwMCk7XG4iCiAgICAgIitcdH1cbiIKICAgICAiK1x0aWYgKCF6eDI3OTEzM19wY2llX2xpbmtfdXAocGNpKSlcbiIKICAgICAiK1x0XHRkZXZfd2FybihwY2llLT5wY2kuZGV2LFxuIgogICAgICIrXHRcdFx0IFwiUENJZSBsaW5rIGRvd24gYWZ0ZXIgUEVSU1QjIHJldHJpZXNcXG5cIik7XG4iCiAgICAgIitcbiIKICAgICAiK1x0cmV0dXJuIDA7XG4iCiAgICAgIit9XG4iCiAgICAgIitcbiIKICAgICAiK3N0YXRpYyB2b2lkIHp4Mjc5MTMzX3BjaWVfc3RvcF9saW5rKHN0cnVjdCBkd19wY2llICpwY2kpIikKYXNzZXJ0IHNyYy5jb3VudChnKSA9PSAxLCAoInN0YXJ0X2xpbmsgdGFpbCIsIHNyYy5jb3VudChnKSkKc3JjID0gc3JjLnJlcGxhY2UoZywgaCkKCm9wZW4ocCwgInciLCBlbmNvZGluZz0idXRmLTgiKS53cml0ZShzcmMpCnByaW50KCJQQ0lFX1BBVENIMl9PSzogc2hvcnQtY2lyY3VpdCBkaXNhYmxlZCwgbXNsZWVwIDUwMC0+MTAwLCBQRVJTVCByZXRyeSB4MyBhZGRlZCIpCg==' | base64 -d > /tmp/pch.py
           python3 /tmp/pch.py
           echo '--- patched guard ---'
           sed -n '812,824p' "$P"
+          echo '--- PERST retry in start_link ---'
+          grep -n "PERST# retries" "$P"
 
       - name: Enable DEVMEM (PCIe retrain debugging)
         run: |
@@ -124,7 +126,12 @@ jobs:
       - name: Verify patched driver compiled in
         run: |
           echo '--- check patched source used in build ---'
-          grep -rn "if (0 && (readl(pcie->csr_base" build_dir/target-*/linux-*/linux-*/drivers/pci/controller/dwc/ 2>/dev/null || echo 'WARN: patched line not found in build_dir (check build path)'
+          D=$(ls -d build_dir/target-*/linux-*/linux-*/drivers/pci/controller/dwc 2>/dev/null | head -1)
+          test -n "$D"
+          grep -rn "if (0 && (readl(pcie->csr_base" "$D" || { echo 'FAIL: short-circuit patch missing'; exit 1; }
+          grep -rn "PCIe link down after PERST# retries" "$D" || { echo 'FAIL: PERST retry patch missing'; exit 1; }
+          grep -n "msleep(100)" "$D/pcie-zx279133.c" || true
+          echo 'PCIE_VERIFY_OK'
 
       - name: List output
         run: |
