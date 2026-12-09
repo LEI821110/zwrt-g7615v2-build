@@ -93,17 +93,76 @@ jobs:
           set -e
           PD=target/linux/zte/patches-7.3
           test -d "$PD"
-          echo 'LS0tIGEvZHJpdmVycy9uZXQvZXRoZXJuZXQvenRlL3p4Mjc5MTMzLW1haW4uYworKysgYi9kcml2ZXJzL25ldC9ldGhlcm5ldC96dGUvengyNzkxMzMtbWFpbi5jCkBAIC02MjYsMTQgKzYyNiwyNyBAQAogCWV0aC0+cGh5bGlua19jb25maWcubWFjX2NhcGFiaWxpdGllcyA9CiAJCU1BQ18yNTAwRkQgfCBNQUNfMTAwMEZEIHwKIAkJTUFDXzEwMCB8IE1BQ18xMDsKKwkvKgorCSAqIEc3NjE1VjIgbGFuMSBpcyBhIDI1MDBCQVNFLVggcmF0ZS1hZGFwdGVyIHBvcnQ6IHRoZSBSVEw4MjIxQiBrZWVwcworCSAqIGl0cyBob3N0IFNlckRlcyBhdCAyLjVHIGFuZCByYXRlLW1hdGNoZXMgdGhlIGNvcHBlciBzaWRlIChzYW1lIE9FTQorCSAqIHRvcG9sb2d5IGFzIEc3NjE1QVY1KS4gQWR2ZXJ0aXNpbmcgU0dNSUkgaGVyZSBsZXRzIHBoeWxpbmsgZG93bmdyYWRlCisJICogdGhlIGxhbmUgdG8gU0dNSUkgZm9yIDEwMDBCQVNFLVQgcGVlcnMsIHdoaWNoIG1ha2VzIHRoZSBQSFkgcmUtYXJtCisJICogaXRzIGhvc3QgU2VyRGVzOyB0aGF0IFBIWV9IT0xEIGhhbmRzaGFrZSB0aW1lcyBvdXQgKC0xMTApIGFuZCBsZWF2ZXMKKwkgKiB0aGUgbGFuZSBoYWxmLWluaXRpYWxpc2VkIC0gWE1BQyBUWCBzdGlsbCB3b3JrcyBidXQgUlggbmV2ZXIgc2VlcyBhCisJICogc2luZ2xlIGZyYW1lLiBLZWVwIDI1MDBCQVNFLVggYXMgdGhlIG9ubHkgaG9zdCBpbnRlcmZhY2Ugb24gc3VjaCBhCisJICogcG9ydCBzbyB0aGUgUEhZIHNlbGVjdHMgU0VSREVTX09QVElPTl9NT0RFXzI1MDBCQVNFWCBwbHVzCisJICogUkFURV9NQVRDSF9QQVVTRSBhbmQgcmF0ZS1tYXRjaGVzIGluIGhhcmR3YXJlIGluc3RlYWQuCisJICovCiAJX19zZXRfYml0KFBIWV9JTlRFUkZBQ0VfTU9ERV8yNTAwQkFTRVgsCiAJCSAgZXRoLT5waHlsaW5rX2NvbmZpZy5zdXBwb3J0ZWRfaW50ZXJmYWNlcyk7Ci0JX19zZXRfYml0KFBIWV9JTlRFUkZBQ0VfTU9ERV9TR01JSSwKLQkJICBldGgtPnBoeWxpbmtfY29uZmlnLnN1cHBvcnRlZF9pbnRlcmZhY2VzKTsKIAlfX3NldF9iaXQoUEhZX0lOVEVSRkFDRV9NT0RFXzI1MDBCQVNFWCwKIAkJICBldGgtPnBoeWxpbmtfY29uZmlnLmxwaV9pbnRlcmZhY2VzKTsKLQlfX3NldF9iaXQoUEhZX0lOVEVSRkFDRV9NT0RFX1NHTUlJLAotCQkgIGV0aC0+cGh5bGlua19jb25maWcubHBpX2ludGVyZmFjZXMpOworCWlmIChldGgtPmhvc3RfaW50ZXJmYWNlICE9IFBIWV9JTlRFUkZBQ0VfTU9ERV8yNTAwQkFTRVgpIHsKKwkJX19zZXRfYml0KFBIWV9JTlRFUkZBQ0VfTU9ERV9TR01JSSwKKwkJCSAgZXRoLT5waHlsaW5rX2NvbmZpZy5zdXBwb3J0ZWRfaW50ZXJmYWNlcyk7CisJCV9fc2V0X2JpdChQSFlfSU5URVJGQUNFX01PREVfU0dNSUksCisJCQkgIGV0aC0+cGh5bGlua19jb25maWcubHBpX2ludGVyZmFjZXMpOworCX0KIAlldGgtPnBoeWxpbmtfY29uZmlnLmxwaV9jYXBhYmlsaXRpZXMgPQogCQlNQUNfMjUwMEZEIHwgTUFDXzEwMDBGRCB8IE1BQ18xMDBGRDsKIAlldGgtPnBoeWxpbmtfY29uZmlnLmxwaV90aW1lcl9kZWZhdWx0ID0gMTAwMDsKLS0tIGEvZHJpdmVycy9uZXQvZXRoZXJuZXQvenRlL3p4Mjc5MTMzLW1hYy5jCisrKyBiL2RyaXZlcnMvbmV0L2V0aGVybmV0L3p0ZS96eDI3OTEzMy1tYWMuYwpAQCAtNjg2LDEyICs2ODYsMTYgQEAKIAkJCWdvdG8gb3V0X3VubG9jazsKIAkJfQogCX0gZWxzZSB7Ci0JCWlmIChzcGVlZCAhPSBTUEVFRF8yNTAwKSB7CisJCS8qCisJCSAqIDI1MDBCQVNFLVggaXMgYSBmaXhlZCAyLjVHIGxhbmUgaGVyZSAoUlRMODIyMUIgcmF0ZS1hZGFwdGVyKToKKwkJICogcGh5bGluayByZXBvcnRzIHRoZSByZXNvbHZlZCBjb3BwZXIgc3BlZWQgKDEwLzEwMC8xMDAwKSB3aGlsZQorCQkgKiB0aGUgbGFuZSBpdHNlbGYgc3RheXMgYXQgMi41Rywgc28gdGhhdCBzcGVlZCBtdXN0IG5vdCBnYXRlIHRoZQorCQkgKiBYTUFDLiBQcm9ncmFtIHRoZSBsYW5lIGF0IDIuNUcgYW5kIGxldCB0aGUgUEhZIHJhdGUtbWF0Y2guCisJCSAqLworCQlpZiAoc3BlZWQgIT0gU1BFRURfMjUwMCkKIAkJCWRldl9pbmZvKGV0aC0+ZGV2LAotCQkJCSAidW5zdXBwb3J0ZWQgMjUwMEJBU0UtWCBsaW5rIHNwZWVkICVkLCBYTUFDIG5vdCBlbmFibGVkXG4iLAorCQkJCSAiMjUwMEJBU0UtWCBsYW5lIHJhdGUtbWF0Y2hpbmcgJWQgTWJwcyBjb3BwZXIgbGlua1xuIiwKIAkJCQkgc3BlZWQpOwotCQkJZ290byBvdXRfdW5sb2NrOwotCQl9CiAKIAkJcmV0ID0gengyNzkxMzNfeG1hY18yNTAwYmFzZXhfaW5pdChldGgpOwogCQlpZiAocmV0KSB7Cg==' | base64 -d > "$PD/730-net-zx279133-2500basex-rate-adapter.patch"
-          echo '--- new patch ---'
-          cat "$PD/730-net-zx279133-2500basex-rate-adapter.patch"
-          test -s "$PD/730-net-zx279133-2500basex-rate-adapter.patch"
-          grep -q 'RATE_MATCH_PAUSE' "$PD/730-net-zx279133-2500basex-rate-adapter.patch"
-          grep -q '2500BASE-X lane rate-matching' "$PD/730-net-zx279133-2500basex-rate-adapter.patch"
-          # preflight: apply 330 (creates the driver files) then dry-run 730
-          rm -rf /tmp/pf && mkdir -p /tmp/pf && cd /tmp/pf
-          patch -p1 -s -i "$OLDPWD/$PD/330-net-zx279133-npu-datapath.patch"
-          patch -p1 --dry-run -i "$OLDPWD/$PD/730-net-zx279133-2500basex-rate-adapter.patch"
-          cd "$OLDPWD"
+          rm -f "$PD/730-net-zx279133-2500basex-rate-adapter.patch"
+          echo 'LS0tIGEvZHJpdmVycy9uZXQvZXRoZXJuZXQvenRlL3p4Mjc5MTMzLW1haW4uYworKysgYi9kcml2ZXJzL25ldC9ldGhlcm5ldC96dGUvengyNzkxMzMtbWFpbi5jCkBAIC0xNzk1LDE0ICsxNzk1LDI4IEBACiAJCV9fc2V0X2JpdChQSFlfSU5URVJGQUNFX01PREVfMTBHQkFTRVIsCiAJCQkgIGV0aC0+cGh5bGlua19jb25maWcuc3VwcG9ydGVkX2ludGVyZmFjZXMpOwogCX0KKwkvKgorCSAqIGxhbjEgb24gRzc2MTVWMiBpcyBhIDI1MDBCQVNFLVggcmF0ZS1hZGFwdGVyIHBvcnQ6IHRoZSBSVEw4MjIxQgorCSAqIGtlZXBzIGl0cyBob3N0IFNlckRlcyBhdCAyLjVHIGFuZCByYXRlLW1hdGNoZXMgdGhlIGNvcHBlciBzaWRlCisJICogKHNhbWUgT0VNIHRvcG9sb2d5IGFzIEc3NjE1QVY1KS4gQWR2ZXJ0aXNpbmcgU0dNSUkgaGVyZSBsZXRzCisJICogcGh5bGluayBkb3duZ3JhZGUgdGhhdCBsYW5lIHRvIFNHTUlJIGZvciAxMDAwQkFTRS1UIHBlZXJzLCB3aGljaAorCSAqIG1ha2VzIHRoZSBQSFkgcmUtYXJtIGl0cyBob3N0IFNlckRlczsgdGhhdCBQSFlfSE9MRCBoYW5kc2hha2UgY2FuCisJICogdGltZSBvdXQgKC0xMTApIGFuZCBsZWF2ZSB0aGUgbGFuZSBoYWxmLWluaXRpYWxpc2VkIC0gWE1BQyBUWCBzdGlsbAorCSAqIHdvcmtzIGJ1dCBSWCBuZXZlciBzZWVzIGEgc2luZ2xlIGZyYW1lLiBLZWVwIDI1MDBCQVNFLVggYXMgdGhlIG9ubHkKKwkgKiBob3N0IGludGVyZmFjZSBvbiBzdWNoIGEgcG9ydCBzbyB0aGUgUEhZIHNlbGVjdHMKKwkgKiBTRVJERVNfT1BUSU9OX01PREVfMjUwMEJBU0VYIHBsdXMgUkFURV9NQVRDSF9QQVVTRSBhbmQgcmF0ZS1tYXRjaGVzCisJICogaW4gaGFyZHdhcmUgaW5zdGVhZC4KKwkgKi8KIAlfX3NldF9iaXQoUEhZX0lOVEVSRkFDRV9NT0RFXzI1MDBCQVNFWCwKIAkJICBldGgtPnBoeWxpbmtfY29uZmlnLnN1cHBvcnRlZF9pbnRlcmZhY2VzKTsKLQlfX3NldF9iaXQoUEhZX0lOVEVSRkFDRV9NT0RFX1NHTUlJLAotCQkgIGV0aC0+cGh5bGlua19jb25maWcuc3VwcG9ydGVkX2ludGVyZmFjZXMpOwogCV9fc2V0X2JpdChQSFlfSU5URVJGQUNFX01PREVfMjUwMEJBU0VYLAogCQkgIGV0aC0+cGh5bGlua19jb25maWcubHBpX2ludGVyZmFjZXMpOwotCV9fc2V0X2JpdChQSFlfSU5URVJGQUNFX01PREVfU0dNSUksCi0JCSAgZXRoLT5waHlsaW5rX2NvbmZpZy5scGlfaW50ZXJmYWNlcyk7CisJaWYgKGV0aC0+aG9zdF9pbnRlcmZhY2UgIT0gUEhZX0lOVEVSRkFDRV9NT0RFXzI1MDBCQVNFWCkgeworCQlfX3NldF9iaXQoUEhZX0lOVEVSRkFDRV9NT0RFX1NHTUlJLAorCQkJICBldGgtPnBoeWxpbmtfY29uZmlnLnN1cHBvcnRlZF9pbnRlcmZhY2VzKTsKKwkJX19zZXRfYml0KFBIWV9JTlRFUkZBQ0VfTU9ERV9TR01JSSwKKwkJCSAgZXRoLT5waHlsaW5rX2NvbmZpZy5scGlfaW50ZXJmYWNlcyk7CisJfQogCWV0aC0+cGh5bGlua19jb25maWcubHBpX2NhcGFiaWxpdGllcyA9CiAJCU1BQ18yNTAwRkQgfCBNQUNfMTAwMEZEIHwgTUFDXzEwMEZEOwogCWV0aC0+cGh5bGlua19jb25maWcubHBpX3RpbWVyX2RlZmF1bHQgPSAxMDAwOwotLS0gYS9kcml2ZXJzL25ldC9ldGhlcm5ldC96dGUvengyNzkxMzMtbWFjLmMKKysrIGIvZHJpdmVycy9uZXQvZXRoZXJuZXQvenRlL3p4Mjc5MTMzLW1hYy5jCkBAIC03OTYsMTIgKzc5NiwyNiBAQAogCQlpbnQgZXhwZWN0ZWQgPSAoaW50ZXJmYWNlID09IFBIWV9JTlRFUkZBQ0VfTU9ERV8xMEdCQVNFUikgPwogCQkJICAgICAgIFNQRUVEXzEwMDAwIDogU1BFRURfMjUwMDsKIAotCQlpZiAoc3BlZWQgIT0gZXhwZWN0ZWQpIHsKKwkJLyoKKwkJICogMjUwMEJBU0UtWCBoZXJlIGlzIGEgZml4ZWQgMi41RyBsYW5lIHRvIGEgcmF0ZS1hZGFwdGluZyBQSFkKKwkJICogKFJUTDgyMjFCIGluIFNFUkRFU19PUFRJT05fTU9ERV8yNTAwQkFTRVgpLiBwaHlsaW5rIHJlcG9ydHMgdGhlCisJCSAqIHJlc29sdmVkIGNvcHBlciBzcGVlZCAoMTAvMTAwLzEwMDApIHdoaWxlIHRoZSBsYW5lIGtlZXBzIHJ1bm5pbmcKKwkJICogYXQgMi41RyBhbmQgdGhlIFBIWSByYXRlLW1hdGNoZXMgaW4gaGFyZHdhcmUsIHNvIHRoYXQgc3BlZWQgbXVzdAorCQkgKiBub3QgZ2F0ZSB0aGUgWE1BQzsgYmFzZXJfaW5pdCgpIGFsd2F5cyBwcm9ncmFtcyBzcGVlZCBjb2RlIDYuCisJCSAqLworCQlpZiAoc3BlZWQgIT0gZXhwZWN0ZWQgJiYKKwkJICAgICEoaW50ZXJmYWNlID09IFBIWV9JTlRFUkZBQ0VfTU9ERV8yNTAwQkFTRVggJiYKKwkJICAgICAgKHNwZWVkID09IFNQRUVEXzEwIHx8IHNwZWVkID09IFNQRUVEXzEwMCB8fAorCQkgICAgICAgc3BlZWQgPT0gU1BFRURfMTAwMCkpKSB7CiAJCQlkZXZfaW5mbyhldGgtPmRldiwKIAkJCQkgInVuc3VwcG9ydGVkICVzIGxpbmsgc3BlZWQgJWQsIFhNQUMgbm90IGVuYWJsZWRcbiIsCiAJCQkJIHBoeV9tb2RlcyhpbnRlcmZhY2UpLCBzcGVlZCk7CiAJCQlnb3RvIG91dF91bmxvY2s7CiAJCX0KKwkJaWYgKHNwZWVkICE9IGV4cGVjdGVkKQorCQkJZGV2X2luZm8oZXRoLT5kZXYsCisJCQkJICIyNTAwQkFTRS1YIGxhbmUgcmF0ZS1tYXRjaGluZyAlZCBNYnBzIGNvcHBlciBsaW5rXG4iLAorCQkJCSBzcGVlZCk7CiAKIAkJcmV0ID0gengyNzkxMzNfeG1hY19iYXNlcl9pbml0KGV0aCwgaW50ZXJmYWNlKTsKIAkJaWYgKHJldCkgewo=' | base64 -d > "$PD/731-net-zx279133-2500basex-rate-adapter.patch"
+          test -s "$PD/731-net-zx279133-2500basex-rate-adapter.patch"
+          echo '--- new patch (head) ---'
+          head -12 "$PD/731-net-zx279133-2500basex-rate-adapter.patch"
+          grep -q 'RATE_MATCH_PAUSE' "$PD/731-net-zx279133-2500basex-rate-adapter.patch"
+          grep -q '2500BASE-X lane rate-matching' "$PD/731-net-zx279133-2500basex-rate-adapter.patch"
+          # 731 must be the LAST patch touching the driver, otherwise a later patch
+          # rewrites the context we relied on (exactly what broke the 730 attempt).
+          LATE=$(ls "$PD" | grep -E '^7[3-9][1-9]-|^[89][0-9][0-9]-' | grep -v '^731-' || true)
+          echo "patches after 731: ${LATE:-none}"
+          test -z "$LATE"
+          # Real preflight: replay every hunk that touches these two files in
+          # filename order, then apply ours. Mirrors target/linux prepare.
+          python3 - <<'PY'
+          import os, subprocess, sys, tempfile
+          PD = 'target/linux/zte/patches-7.3'
+          T = ('drivers/net/ethernet/zte/zx279133-main.c',
+               'drivers/net/ethernet/zte/zx279133-mac.c')
+          tmp = tempfile.mkdtemp(prefix='pf731-')
+
+          def blocks(txt):
+              out, cur = [], None
+              for line in txt.split('\n'):
+                  if line.startswith('diff --git '):
+                      cur = [line]
+                      continue
+                  if line.startswith('--- '):
+                      if cur is None or any(x.startswith('--- ') for x in cur):
+                          if cur:
+                              out.append(cur)
+                          cur = [line]
+                      else:
+                          cur.append(line)
+                      continue
+                  if cur is not None:
+                      cur.append(line)
+              if cur:
+                  out.append(cur)
+              return out
+
+          bad = []
+          for name in sorted(os.listdir(PD)):
+              if not name.endswith('.patch') or name.startswith('731-'):
+                  continue
+              txt = open(os.path.join(PD, name), encoding='utf-8', errors='surrogateescape').read()
+              keep = ['\n'.join(b) for b in blocks(txt)
+                      if any(t in '\n'.join(b[:4]) for t in T)]
+              if not keep:
+                  continue
+              p = os.path.join(tmp, 'sel.patch')
+              open(p, 'w', encoding='utf-8', errors='surrogateescape').write('\n'.join(keep) + '\n')
+              r = subprocess.run(['patch', '-p1', '-s', '-i', p], cwd=tmp,
+                                 capture_output=True, text=True)
+              print('  replay', name, 'OK' if r.returncode == 0 else 'FAIL')
+              if r.returncode:
+                  bad.append((name, (r.stdout + r.stderr)[:400]))
+
+          mine = os.path.abspath(os.path.join(PD, '731-net-zx279133-2500basex-rate-adapter.patch'))
+          r = subprocess.run(['patch', '-p1', '--dry-run', '-s', '-i', mine], cwd=tmp,
+                             capture_output=True, text=True)
+          if r.stdout or r.stderr:
+              print(r.stdout, r.stderr)
+          for name, msg in bad:
+              print('REPLAY FAILED:', name, msg)
+          if bad or r.returncode:
+              print('LAN1_731_PREFLIGHT_FAILED')
+              sys.exit(1)
+          print('LAN1_731_PREFLIGHT_OK')
+          PY
           echo 'LAN1_2500BASEX_PATCH_OK'
 
       - name: Free disk space
