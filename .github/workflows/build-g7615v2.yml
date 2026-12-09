@@ -194,6 +194,22 @@ jobs:
         run: |
           make download -j$(nproc) || (echo 'parallel download failed, retry serial' && make download -j1 V=s)
 
+      - name: Apply RTL8221B ALDPS fix into prepared 7.3 kernel source
+        run: |
+          set -e
+          # pending-6.12 patches are NOT applied when KERNEL_PATCHVER=7.3,
+          # so edit the prepared source directly instead of that dead patch.
+          make target/linux/prepare
+          F=$(ls build_dir/target-*/linux-zte_zx279133/linux-*/drivers/net/phy/realtek/realtek_main.c 2>/dev/null | head -1)
+          echo "realtek source: $F"
+          test -n "$F"
+          echo 'IyEvdXNyL2Jpbi9lbnYgcHl0aG9uMwojIC0qLSBjb2Rpbmc6IHV0Zi04IC0qLQoiIiJQYXRjaCB0aGUgcHJlcGFyZWQgNy4zIGtlcm5lbCBzb3VyY2UgZm9yIEc3NjE1VjIgUlRMODIyMUIgU2VyRGVzLgotIEFMRFBTIG11c3QgYmUgZXhwbGljaXRseSBkaXNhYmxlZCB2aWEgQzQ1IFZFTkQyIFBIWUNSMSAoMHhhNDMwKS4KLSBjdHJsMyBIaVNHTUlJIG1vZGUgMHgxMiBpcyBoYW5kbGVkIGJ5IHRoZSBtb2RpZmllZCA3MjggcGF0Y2g7IHdlIHZlcmlmeSBpdCBoZXJlLgoiIiIKaW1wb3J0IHJlCmltcG9ydCBzeXMKCmYgPSBzeXMuYXJndlsxXQpzID0gb3BlbihmLCBlbmNvZGluZz0idXRmLTgiKS5yZWFkKCkKCmlmICJHNzYxNV9SVEw4MjIxQl9QSFlDUjEiIG5vdCBpbiBzOgogICAgIyBBZGQgcHJpdmF0ZSBkZWZpbmVzIHNvIHdlIGRvbid0IGRlcGVuZCBvbiB0aGUgdW5hcHBsaWVkIDYuMTIgcGF0Y2guCiAgICBtID0gcmUuc2VhcmNoKHIiXiNkZWZpbmUgUlRMODIyMUJfVk5EMl9JTlNSXHMrMHhhNGQ0XHMqJCIsIHMsIHJlLk0pCiAgICBpZiBub3QgbToKICAgICAgICBtID0gcmUuc2VhcmNoKHIiXiNkZWZpbmUgUlRMODIyWF9WTkQyX0xFRFwoeFwpLiokIiwgcywgcmUuTSkKICAgIGFzc2VydCBtLCAibm8gYW5jaG9yIGZvciBQSFlDUjEgZGVmaW5lcyIKICAgIHBvcyA9IG0uZW5kKCkKICAgIGRlZmluZXMgPSAoCiAgICAgICAgIlxuXG4jZGVmaW5lIEc3NjE1X1JUTDgyMjFCX1BIWUNSMSAweGE0MzAiCiAgICAgICAgIlxuI2RlZmluZSBHNzYxNV9SVEw4MjIxQl9QSFlDUjFfQUxEUFNfRU4gQklUKDIpIgogICAgICAgICJcbiNkZWZpbmUgRzc2MTVfUlRMODIyMUJfUEhZQ1IxX0FMRFBTX1hUQUxfT0ZGX0VOIEJJVCgxMilcbiIKICAgICkKICAgIHMgPSBzWzpwb3NdICsgZGVmaW5lcyArIHNbcG9zOl0KCiAgICAjIEluc2VydCBBTERQUyBzZXR1cCBiZWZvcmUgdGhlIGZpbmFsIHJldHVybiBvZiBydGw4MjJ4X3NldF9zZXJkZXNfb3B0aW9uX21vZGUoKS4KICAgIG0gPSByZS5zZWFyY2goCiAgICAgICAgciJzdGF0aWMgaW50IHJ0bDgyMnhfc2V0X3NlcmRlc19vcHRpb25fbW9kZVwoc3RydWN0IHBoeV9kZXZpY2UgXCpwaHlkZXYsIGJvb2wgZ2VuMVwpXHMqXHsiLAogICAgICAgIHMsCiAgICApCiAgICBhc3NlcnQgbSwgInJ0bDgyMnhfc2V0X3NlcmRlc19vcHRpb25fbW9kZSgpIG5vdCBmb3VuZCIKICAgIHN0YXJ0ID0gbS5lbmQoKQogICAgZGVwdGggPSAxCiAgICBpID0gc3RhcnQKICAgIHdoaWxlIGRlcHRoOgogICAgICAgIGMgPSBzW2ldCiAgICAgICAgaWYgYyA9PSAieyI6CiAgICAgICAgICAgIGRlcHRoICs9IDEKICAgICAgICBlbGlmIGMgPT0gIn0iOgogICAgICAgICAgICBkZXB0aCAtPSAxCiAgICAgICAgaSArPSAxCiAgICBjbG9zZSA9IGkgLSAxCiAgICBib2R5ID0gc1tzdGFydDpjbG9zZV0KICAgIHIgPSBib2R5LnJmaW5kKCJcblx0cmV0dXJuICIpCiAgICBhc3NlcnQgciAhPSAtMSwgIm5vIHJldHVybiBpbiBydGw4MjJ4X3NldF9zZXJkZXNfb3B0aW9uX21vZGUoKSIKICAgIGJsb2NrID0gKAogICAgICAgICJcblx0aWYgKG9mX3Byb3BlcnR5X3JlYWRfYm9vbChwaHlkZXYtPm1kaW8uZGV2Lm9mX25vZGUsXG4iCiAgICAgICAgJ1x0XHRcdFx0XHQgICJyZWFsdGVrLGFsZHBzLWVuYWJsZSIpKSB7XG4nCiAgICAgICAgIlx0XHRyZXQgPSBwaHlfc2V0X2JpdHNfbW1kKHBoeWRldiwgTURJT19NTURfVkVORDIsXG4iCiAgICAgICAgIlx0XHRcdFx0ICAgICAgIEc3NjE1X1JUTDgyMjFCX1BIWUNSMSxcbiIKICAgICAgICAiXHRcdFx0XHQgICAgICAgRzc2MTVfUlRMODIyMUJfUEhZQ1IxX0FMRFBTX0VOIHxcbiIKICAgICAgICAiXHRcdFx0XHQgICAgICAgRzc2MTVfUlRMODIyMUJfUEhZQ1IxX0FMRFBTX1hUQUxfT0ZGX0VOKTtcbiIKICAgICAgICAiXHR9IGVsc2Uge1xuIgogICAgICAgICJcdFx0cmV0ID0gcGh5X2NsZWFyX2JpdHNfbW1kKHBoeWRldiwgTURJT19NTURfVkVORDIsXG4iCiAgICAgICAgIlx0XHRcdFx0XHQgRzc2MTVfUlRMODIyMUJfUEhZQ1IxLFxuIgogICAgICAgICJcdFx0XHRcdFx0IEc3NjE1X1JUTDgyMjFCX1BIWUNSMV9BTERQU19FTiB8XG4iCiAgICAgICAgIlx0XHRcdFx0XHQgRzc2MTVfUlRMODIyMUJfUEhZQ1IxX0FMRFBTX1hUQUxfT0ZGX0VOKTtcbiIKICAgICAgICAiXHR9XG4iCiAgICAgICAgIlx0aWYgKHJldCA8IDApXG4iCiAgICAgICAgIlx0XHRyZXR1cm4gcmV0O1xuIgogICAgKQogICAgYm9keSA9IGJvZHlbOiByICsgMV0gKyBibG9jayArIGJvZHlbciArIDEgOl0KICAgIHMgPSBzWzpzdGFydF0gKyBib2R5ICsgc1tjbG9zZTpdCgpvcGVuKGYsICJ3IiwgZW5jb2Rpbmc9InV0Zi04Iikud3JpdGUocykKCmFzc2VydCAiTURJT19NTURfVkVORDIsXG5cdFx0XHRcdCAgICAgICBHNzYxNV9SVEw4MjIxQl9QSFlDUjEiIGluIHMKYXNzZXJ0ICJNRElPX01NRF9WRU5EMixcblx0XHRcdFx0XHQgRzc2MTVfUlRMODIyMUJfUEhZQ1IxIiBpbiBzCnByaW50KCJHNzYxNV9BTERQU19WRU5EMl9PSyIpCg==' | base64 -d > /tmp/fix_realtek_73.py
+          python3 /tmp/fix_realtek_73.py "$F"
+          grep -q 'MDIO_MMD_VEND2,\|G7615_RTL8221B_PHYCR1' "$F"
+          grep -q 'G7615_RTL8221B_PHYCR1' "$F"
+          grep -q 'ctrl3_mode == 0x12' "$F" || { echo 'FAIL: ctrl3 HiSGMII patch missing'; exit 1; }
+          echo 'KERNEL_SOURCE_RTL8221B_FIX_OK'
+
       - name: Build firmware
         run: |
           make -j$(nproc) || (echo 'parallel build failed, retry serial with logs' && make -j1 V=s)
@@ -221,7 +237,8 @@ jobs:
           R=$(ls -d build_dir/target-*/linux-*/linux-*/drivers/net/phy/realtek 2>/dev/null | head -1)
           echo "realtek driver dir: $R"
           test -n "$R"
-          grep -q 'MDIO_MMD_VEND2, RTL8221B_PHYCR1' "$R/realtek_main.c" || { echo 'FAIL: ALDPS still on VEND1'; exit 1; }
+          grep -q 'G7615_RTL8221B_PHYCR1' "$R/realtek_main.c" || { echo 'FAIL: ALDPS VEND2 fix missing from compiled source'; exit 1; }
+          grep -q 'MDIO_MMD_VEND2, RTL8221B_PHYCR1' "$R/realtek_main.c" || echo 'NOTE: 6.12 ALDPS patch not applied (expected on 7.3); using G7615_* defines instead'
           grep -q 'ctrl3_mode == 0x12' "$R/realtek_main.c" || { echo 'FAIL: ctrl3 HiSGMII 0x12 missing'; exit 1; }
           # 731 must be gone: lan1 keeps SGMII+2500BASE-X dual capability
           M=$(ls -d build_dir/target-*/linux-*/linux-*/drivers/net/ethernet/zte 2>/dev/null | head -1)
