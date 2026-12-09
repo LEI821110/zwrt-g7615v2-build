@@ -77,6 +77,17 @@ jobs:
           grep -Fq '[ -s /lib/firmware/mediatek/mt7916_eeprom.bin ] || ln -sf' "$PF"
           echo 'EEPROM_PRELOAD_OK'
 
+      - name: Patch mt76 mt7915 eeprom warn loglevel (dev_warn -> dev_dbg)
+        run: |
+          set -e
+          mkdir -p package/kernel/mt76/patches
+          echo 'LS0tIGEvbXQ3OTE1L2VlcHJvbS5jCisrKyBiL210NzkxNS9lZXByb20uYwpAQCAtMjczLDcgKzI3Myw3IEBAIGludCBtdDc5MTVfZWVwcm9tX2luaXQoc3RydWN0IG10NzkxNV9kZXYgKmRldikKIAkJaWYgKHJldCAhPSAtRUlOVkFMKQogCQkJcmV0dXJuIHJldDsKIAotCQlkZXZfd2FybihkZXYtPm10NzYuZGV2LCAiZWVwcm9tIGxvYWQgZmFpbCwgdXNlIGRlZmF1bHQgYmluXG4iKTsKKwkJZGV2X2RiZyhkZXYtPm10NzYuZGV2LCAiZWVwcm9tIGxvYWQgZmFpbCwgdXNlIGRlZmF1bHQgYmluXG4iKTsKIAkJcmV0ID0gbXQ3OTE1X2VlcHJvbV9sb2FkX2RlZmF1bHQoZGV2KTsKIAkJaWYgKHJldCkKIAkJCXJldHVybiByZXQ7Cg==' | base64 -d > package/kernel/mt76/patches/999-mt7915-eeprom-warn-loglevel.patch
+          echo '--- eeprom warn patch content ---'
+          cat package/kernel/mt76/patches/999-mt7915-eeprom-warn-loglevel.patch
+          test -s package/kernel/mt76/patches/999-mt7915-eeprom-warn-loglevel.patch
+          grep -q 'dev_dbg(dev->mt76.dev, "eeprom load fail, use default bin' package/kernel/mt76/patches/999-mt7915-eeprom-warn-loglevel.patch
+          echo 'EEPROM_WARN_PATCH_OK'
+
       - name: Free disk space
         run: |
           echo "--- before cleanup ---"
@@ -168,6 +179,13 @@ jobs:
           test "$(wc -c < "$E")" = "4096"
           test "$(md5sum "$E" | cut -d' ' -f1)" = "682da9fd744bb45a9269c934b98217f4"
           echo 'EEPROM_ROOTFS_VERIFY_OK'
+          echo '--- verify mt7915 eeprom warn patch applied (dev_dbg) ---'
+          C=$(find build_dir -path '*mt76*/mt7915/eeprom.c' 2>/dev/null | head -1)
+          echo "eeprom source: $C"
+          test -n "$C"
+          grep -q 'dev_dbg(dev->mt76.dev, "eeprom load fail, use default bin' "$C" || { echo 'FAIL: eeprom.c not patched to dev_dbg'; exit 1; }
+          if grep -q 'dev_warn(dev->mt76.dev, "eeprom load fail' "$C"; then echo 'FAIL: dev_warn still present'; exit 1; fi
+          echo 'EEPROM_WARN_DBG_VERIFY_OK'
           echo 'PCIE_VERIFY4_OK'
 
       - name: List output
