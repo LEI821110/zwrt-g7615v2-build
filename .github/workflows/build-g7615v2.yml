@@ -88,82 +88,44 @@ jobs:
           grep -q 'dev_dbg(dev->mt76.dev, "eeprom load fail, use default bin' package/kernel/mt76/patches/999-mt7915-eeprom-warn-loglevel.patch
           echo 'EEPROM_WARN_PATCH_OK'
 
-      - name: Pin lan1 to 2500BASE-X rate-adapter (fix 2.5G RX=0)
+      - name: Fix RTL8221B SerDes root cause (ALDPS VEND2 + ctrl3 HiSGMII)
         run: |
           set -e
-          PD=target/linux/zte/patches-7.3
-          test -d "$PD"
-          rm -f "$PD/730-net-zx279133-2500basex-rate-adapter.patch"
-          echo 'LS0tIGEvZHJpdmVycy9uZXQvZXRoZXJuZXQvenRlL3p4Mjc5MTMzLW1haW4uYworKysgYi9kcml2ZXJzL25ldC9ldGhlcm5ldC96dGUvengyNzkxMzMtbWFpbi5jCkBAIC0xNzk1LDE0ICsxNzk1LDI4IEBACiAJCV9fc2V0X2JpdChQSFlfSU5URVJGQUNFX01PREVfMTBHQkFTRVIsCiAJCQkgIGV0aC0+cGh5bGlua19jb25maWcuc3VwcG9ydGVkX2ludGVyZmFjZXMpOwogCX0KKwkvKgorCSAqIGxhbjEgb24gRzc2MTVWMiBpcyBhIDI1MDBCQVNFLVggcmF0ZS1hZGFwdGVyIHBvcnQ6IHRoZSBSVEw4MjIxQgorCSAqIGtlZXBzIGl0cyBob3N0IFNlckRlcyBhdCAyLjVHIGFuZCByYXRlLW1hdGNoZXMgdGhlIGNvcHBlciBzaWRlCisJICogKHNhbWUgT0VNIHRvcG9sb2d5IGFzIEc3NjE1QVY1KS4gQWR2ZXJ0aXNpbmcgU0dNSUkgaGVyZSBsZXRzCisJICogcGh5bGluayBkb3duZ3JhZGUgdGhhdCBsYW5lIHRvIFNHTUlJIGZvciAxMDAwQkFTRS1UIHBlZXJzLCB3aGljaAorCSAqIG1ha2VzIHRoZSBQSFkgcmUtYXJtIGl0cyBob3N0IFNlckRlczsgdGhhdCBQSFlfSE9MRCBoYW5kc2hha2UgY2FuCisJICogdGltZSBvdXQgKC0xMTApIGFuZCBsZWF2ZSB0aGUgbGFuZSBoYWxmLWluaXRpYWxpc2VkIC0gWE1BQyBUWCBzdGlsbAorCSAqIHdvcmtzIGJ1dCBSWCBuZXZlciBzZWVzIGEgc2luZ2xlIGZyYW1lLiBLZWVwIDI1MDBCQVNFLVggYXMgdGhlIG9ubHkKKwkgKiBob3N0IGludGVyZmFjZSBvbiBzdWNoIGEgcG9ydCBzbyB0aGUgUEhZIHNlbGVjdHMKKwkgKiBTRVJERVNfT1BUSU9OX01PREVfMjUwMEJBU0VYIHBsdXMgUkFURV9NQVRDSF9QQVVTRSBhbmQgcmF0ZS1tYXRjaGVzCisJICogaW4gaGFyZHdhcmUgaW5zdGVhZC4KKwkgKi8KIAlfX3NldF9iaXQoUEhZX0lOVEVSRkFDRV9NT0RFXzI1MDBCQVNFWCwKIAkJICBldGgtPnBoeWxpbmtfY29uZmlnLnN1cHBvcnRlZF9pbnRlcmZhY2VzKTsKLQlfX3NldF9iaXQoUEhZX0lOVEVSRkFDRV9NT0RFX1NHTUlJLAotCQkgIGV0aC0+cGh5bGlua19jb25maWcuc3VwcG9ydGVkX2ludGVyZmFjZXMpOwogCV9fc2V0X2JpdChQSFlfSU5URVJGQUNFX01PREVfMjUwMEJBU0VYLAogCQkgIGV0aC0+cGh5bGlua19jb25maWcubHBpX2ludGVyZmFjZXMpOwotCV9fc2V0X2JpdChQSFlfSU5URVJGQUNFX01PREVfU0dNSUksCi0JCSAgZXRoLT5waHlsaW5rX2NvbmZpZy5scGlfaW50ZXJmYWNlcyk7CisJaWYgKGV0aC0+aG9zdF9pbnRlcmZhY2UgIT0gUEhZX0lOVEVSRkFDRV9NT0RFXzI1MDBCQVNFWCkgeworCQlfX3NldF9iaXQoUEhZX0lOVEVSRkFDRV9NT0RFX1NHTUlJLAorCQkJICBldGgtPnBoeWxpbmtfY29uZmlnLnN1cHBvcnRlZF9pbnRlcmZhY2VzKTsKKwkJX19zZXRfYml0KFBIWV9JTlRFUkZBQ0VfTU9ERV9TR01JSSwKKwkJCSAgZXRoLT5waHlsaW5rX2NvbmZpZy5scGlfaW50ZXJmYWNlcyk7CisJfQogCWV0aC0+cGh5bGlua19jb25maWcubHBpX2NhcGFiaWxpdGllcyA9CiAJCU1BQ18yNTAwRkQgfCBNQUNfMTAwMEZEIHwgTUFDXzEwMEZEOwogCWV0aC0+cGh5bGlua19jb25maWcubHBpX3RpbWVyX2RlZmF1bHQgPSAxMDAwOwotLS0gYS9kcml2ZXJzL25ldC9ldGhlcm5ldC96dGUvengyNzkxMzMtbWFjLmMKKysrIGIvZHJpdmVycy9uZXQvZXRoZXJuZXQvenRlL3p4Mjc5MTMzLW1hYy5jCkBAIC03OTYsMTIgKzc5NiwyNiBAQAogCQlpbnQgZXhwZWN0ZWQgPSAoaW50ZXJmYWNlID09IFBIWV9JTlRFUkZBQ0VfTU9ERV8xMEdCQVNFUikgPwogCQkJICAgICAgIFNQRUVEXzEwMDAwIDogU1BFRURfMjUwMDsKIAotCQlpZiAoc3BlZWQgIT0gZXhwZWN0ZWQpIHsKKwkJLyoKKwkJICogMjUwMEJBU0UtWCBoZXJlIGlzIGEgZml4ZWQgMi41RyBsYW5lIHRvIGEgcmF0ZS1hZGFwdGluZyBQSFkKKwkJICogKFJUTDgyMjFCIGluIFNFUkRFU19PUFRJT05fTU9ERV8yNTAwQkFTRVgpLiBwaHlsaW5rIHJlcG9ydHMgdGhlCisJCSAqIHJlc29sdmVkIGNvcHBlciBzcGVlZCAoMTAvMTAwLzEwMDApIHdoaWxlIHRoZSBsYW5lIGtlZXBzIHJ1bm5pbmcKKwkJICogYXQgMi41RyBhbmQgdGhlIFBIWSByYXRlLW1hdGNoZXMgaW4gaGFyZHdhcmUsIHNvIHRoYXQgc3BlZWQgbXVzdAorCQkgKiBub3QgZ2F0ZSB0aGUgWE1BQzsgYmFzZXJfaW5pdCgpIGFsd2F5cyBwcm9ncmFtcyBzcGVlZCBjb2RlIDYuCisJCSAqLworCQlpZiAoc3BlZWQgIT0gZXhwZWN0ZWQgJiYKKwkJICAgICEoaW50ZXJmYWNlID09IFBIWV9JTlRFUkZBQ0VfTU9ERV8yNTAwQkFTRVggJiYKKwkJICAgICAgKHNwZWVkID09IFNQRUVEXzEwIHx8IHNwZWVkID09IFNQRUVEXzEwMCB8fAorCQkgICAgICAgc3BlZWQgPT0gU1BFRURfMTAwMCkpKSB7CiAJCQlkZXZfaW5mbyhldGgtPmRldiwKIAkJCQkgInVuc3VwcG9ydGVkICVzIGxpbmsgc3BlZWQgJWQsIFhNQUMgbm90IGVuYWJsZWRcbiIsCiAJCQkJIHBoeV9tb2RlcyhpbnRlcmZhY2UpLCBzcGVlZCk7CiAJCQlnb3RvIG91dF91bmxvY2s7CiAJCX0KKwkJaWYgKHNwZWVkICE9IGV4cGVjdGVkKQorCQkJZGV2X2luZm8oZXRoLT5kZXYsCisJCQkJICIyNTAwQkFTRS1YIGxhbmUgcmF0ZS1tYXRjaGluZyAlZCBNYnBzIGNvcHBlciBsaW5rXG4iLAorCQkJCSBzcGVlZCk7CiAKIAkJcmV0ID0gengyNzkxMzNfeG1hY19iYXNlcl9pbml0KGV0aCwgaW50ZXJmYWNlKTsKIAkJaWYgKHJldCkgewo=' | base64 -d > "$PD/731-net-zx279133-2500basex-rate-adapter.patch"
-          test -s "$PD/731-net-zx279133-2500basex-rate-adapter.patch"
-          echo '--- new patch (head) ---'
-          head -12 "$PD/731-net-zx279133-2500basex-rate-adapter.patch"
-          grep -q 'RATE_MATCH_PAUSE' "$PD/731-net-zx279133-2500basex-rate-adapter.patch"
-          grep -q '2500BASE-X lane rate-matching' "$PD/731-net-zx279133-2500basex-rate-adapter.patch"
-          # 731 must be the LAST patch touching the driver, otherwise a later patch
-          # rewrites the context we relied on (exactly what broke the 730 attempt).
-          LATE=$(ls "$PD" | grep -E '^7[3-9][1-9]-|^[89][0-9][0-9]-' | grep -v '^731-' || true)
-          echo "patches after 731: ${LATE:-none}"
-          test -z "$LATE"
-          # Real preflight: replay every hunk that touches these two files in
-          # filename order, then apply ours. Mirrors target/linux prepare.
           python3 - <<'PY'
-          import os, subprocess, sys, tempfile
-          PD = 'target/linux/zte/patches-7.3'
-          T = ('drivers/net/ethernet/zte/zx279133-main.c',
-               'drivers/net/ethernet/zte/zx279133-mac.c')
-          tmp = tempfile.mkdtemp(prefix='pf731-')
+          # 720-04: RTL8221B PHYCR1 (ALDPS) register lives in MDIO_MMD_VEND2,
+          # not VEND1. The old patch writes it to VEND1, so ALDPS is never
+          # actually disabled on G7615V2 (no realtek,aldps-enable in DTS) ->
+          # link-down powers the SerDes PCS off -> next arm times out (-110).
+          p = 'target/linux/generic/pending-6.12/720-04-net-phy-realtek-setup-aldps.patch'
+          s = open(p, encoding='utf-8').read()
+          a = 'phy_set_bits_mmd(phydev, MDIO_MMD_VEND1, RTL8221B_PHYCR1,'
+          b = 'phy_set_bits_mmd(phydev, MDIO_MMD_VEND2, RTL8221B_PHYCR1,'
+          c = 'phy_clear_bits_mmd(phydev, MDIO_MMD_VEND1, RTL8221B_PHYCR1,'
+          d = 'phy_clear_bits_mmd(phydev, MDIO_MMD_VEND2, RTL8221B_PHYCR1,'
+          assert s.count(a) == 1, ('set', s.count(a))
+          assert s.count(c) == 1, ('clear', s.count(c))
+          s = s.replace(a, b).replace(c, d)
+          open(p, 'w', encoding='utf-8').write(s)
+          print('ALDPS_VEND2_OK')
 
-          def blocks(txt):
-              out, cur = [], None
-              for line in txt.split('\n'):
-                  if line.startswith('diff --git '):
-                      cur = [line]
-                      continue
-                  if line.startswith('--- '):
-                      if cur is None or any(x.startswith('--- ') for x in cur):
-                          if cur:
-                              out.append(cur)
-                          cur = [line]
-                      else:
-                          cur.append(line)
-                      continue
-                  if cur is not None:
-                      cur.append(line)
-              if cur:
-                  out.append(cur)
-              return out
-
-          bad = []
-          for name in sorted(os.listdir(PD)):
-              if not name.endswith('.patch') or name.startswith('731-'):
-                  continue
-              txt = open(os.path.join(PD, name), encoding='utf-8', errors='surrogateescape').read()
-              keep = ['\n'.join(b) for b in blocks(txt)
-                      if any(t in '\n'.join(b[:4]) for t in T)]
-              if not keep:
-                  continue
-              p = os.path.join(tmp, 'sel.patch')
-              open(p, 'w', encoding='utf-8', errors='surrogateescape').write('\n'.join(keep) + '\n')
-              r = subprocess.run(['patch', '-p1', '-s', '-i', p], cwd=tmp,
-                                 capture_output=True, text=True)
-              print('  replay', name, 'OK' if r.returncode == 0 else 'FAIL')
-              if r.returncode:
-                  bad.append((name, (r.stdout + r.stderr)[:400]))
-
-          mine = os.path.abspath(os.path.join(PD, '731-net-zx279133-2500basex-rate-adapter.patch'))
-          r = subprocess.run(['patch', '-p1', '--dry-run', '-s', '-i', mine], cwd=tmp,
-                             capture_output=True, text=True)
-          if r.stdout or r.stderr:
-              print(r.stdout, r.stderr)
-          for name, msg in bad:
-              print('REPLAY FAILED:', name, msg)
-          if bad or r.returncode:
-              print('LAN1_731_PREFLIGHT_FAILED')
-              sys.exit(1)
-          print('LAN1_731_PREFLIGHT_OK')
+          # 728: ctrl3_ok comment claims it catches HiSGMII 0x12 but the code
+          # only checks 0x16 (2500BASEX) and 0x02 (SGMII). G7615V2 RTL8221B
+          # sits at 0x9412 (ctrl3 mode 0x12); not matching it forces a needless
+          # PHY_HOLD re-arm on every config_init which intermittently times
+          # out (-110) and leaves the SerDes half-initialised (RX=0).
+          q = 'target/linux/zte/patches-7.3/728-net-zx279133-rtl8221b-serdes-sopc-fix.patch'
+          t = open(q, encoding='utf-8').read()
+          old = 'ctrl3_ok = ctrl3_mode == RTL822X_VND1_SERDES_CTRL3_MODE_2500BASEX ||'
+          new = 'ctrl3_ok = ctrl3_mode == RTL822X_VND1_SERDES_CTRL3_MODE_2500BASEX || ctrl3_mode == 0x12 ||'
+          assert t.count(old) == 1, ('ctrl3', t.count(old))
+          t = t.replace(old, new)
+          open(q, 'w', encoding='utf-8').write(t)
+          print('CTRL3_HISGMII_OK')
           PY
-          echo 'LAN1_2500BASEX_PATCH_OK'
+          echo '--- verify both patches edited in place ---'
+          grep -q 'MDIO_MMD_VEND2, RTL8221B_PHYCR1' target/linux/generic/pending-6.12/720-04-net-phy-realtek-setup-aldps.patch
+          grep -q 'ctrl3_mode == 0x12' target/linux/zte/patches-7.3/728-net-zx279133-rtl8221b-serdes-sopc-fix.patch
+          echo 'RTL8221B_SERDES_FIX_OK'
 
       - name: Free disk space
         run: |
@@ -255,13 +217,17 @@ jobs:
           test -f "$E"
           test "$(wc -c < "$E")" = "4096"
           test "$(md5sum "$E" | cut -d' ' -f1)" = "682da9fd744bb45a9269c934b98217f4"
-          echo '--- verify lan1 2500BASE-X rate-adapter patch in build tree ---'
+          echo '--- verify RTL8221B SerDes root-cause fix compiled in ---'
+          R=$(ls -d build_dir/target-*/linux-*/linux-*/drivers/net/phy/realtek 2>/dev/null | head -1)
+          echo "realtek driver dir: $R"
+          test -n "$R"
+          grep -q 'MDIO_MMD_VEND2, RTL8221B_PHYCR1' "$R/realtek_main.c" || { echo 'FAIL: ALDPS still on VEND1'; exit 1; }
+          grep -q 'ctrl3_mode == 0x12' "$R/realtek_main.c" || { echo 'FAIL: ctrl3 HiSGMII 0x12 missing'; exit 1; }
+          # 731 must be gone: lan1 keeps SGMII+2500BASE-X dual capability
           M=$(ls -d build_dir/target-*/linux-*/linux-*/drivers/net/ethernet/zte 2>/dev/null | head -1)
-          echo "eth driver dir: $M"
           test -n "$M"
-          grep -q 'rate-adapter port' "$M/zx279133-main.c" || { echo 'FAIL: lan1 2500BASE-X pin missing in main.c'; exit 1; }
-          grep -q '2500BASE-X lane rate-matching' "$M/zx279133-mac.c" || { echo 'FAIL: mac.c speed gate not relaxed'; exit 1; }
-          echo 'LAN1_2500BASEX_VERIFY_OK'
+          if grep -q 'rate-adapter port' "$M/zx279133-main.c"; then echo 'FAIL: stale 731 patch present'; exit 1; fi
+          echo 'RTL8221B_SERDES_FIX_VERIFY_OK'
           echo 'EEPROM_ROOTFS_VERIFY_OK'
           echo '--- verify mt7915 eeprom warn patch applied (dev_dbg) ---'
           # NOTE: build_dir also holds a pristine kernel copy under toolchain-*;
@@ -305,4 +271,4 @@ jobs:
           gh release create "$TAG" bin/targets/zte/zx279133/*g7615v2* \
             --repo "${{ github.repository }}" \
             --title "ZWRT G7615V2 ($TAG)" \
-            --notes "Build from fxfall/ZWRT master. PCIe: force full SerDes init for both RCs (fix pcie1 14c3:7906 enumeration). CONFIG_DEVMEM enabled for retrain debugging. CN timezone + Chinese LuCI. lan1 pinned to 2500BASE-X rate-adapter (fix 2.5G RX=0). mt7915 eeprom warn downgraded to dbg. Test build."
+            --notes "Build from fxfall/ZWRT master. PCIe: force full SerDes init for both RCs (fix pcie1 14c3:7906 enumeration). CONFIG_DEVMEM enabled for retrain debugging. CN timezone + Chinese LuCI. RTL8221B SerDes root-cause fix: ALDPS PHYCR1 to VEND2 + ctrl3 HiSGMII 0x12 (fix 2.5G -110/RX=0). mt7915 eeprom warn downgraded to dbg. Test build."
