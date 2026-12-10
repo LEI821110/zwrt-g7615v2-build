@@ -21,7 +21,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: fxfall/ZWRT
-          ref: master
+          ref: ad4ee5abfd81f1b8577228f0caa7352c088ace5f
           fetch-depth: 1
 
       - name: Patch PCIe driver (issue49 full-cal + PERST retry + hunk fix)
@@ -290,4 +290,4 @@ jobs:
           gh release create "$TAG" bin/targets/zte/zx279133/*g7615v2* \
             --repo "${{ github.repository }}" \
             --title "ZWRT G7615V2 ($TAG)" \
-            --notes "Build from fxfall/ZWRT master. PCIe: force full SerDes init for both RCs (fix pcie1 14c3:7906 enumeration). CONFIG_DEVMEM enabled for retrain debugging. CN timezone + Chinese LuCI. RTL8221B SerDes root-cause fix: ALDPS PHYCR1 to VEND2 + ctrl3 active modes 0x12/0x1f (fix 2.5G -110/RX=0). mt7915 eeprom warn downgraded to dbg. Test build."
+            --notes "Build from fxfall/ZWRT pinned ad4ee5a (last validated tree). PCIe: force full SerDes init for both RCs (fix pcie1 14c3:7906 enumeration). CONFIG_DEVMEM enabled for retrain debugging. CN timezone + Chinese LuCI. RTL8221B SerDes root-cause fix: ALDPS PHYCR1 to VEND2 + ctrl3 active modes 0x12/0x1f (fix 2.5G -110/RX=0). mt7915 eeprom warn downgraded to dbg. Test build."
