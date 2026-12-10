@@ -88,7 +88,7 @@ jobs:
           grep -q 'dev_dbg(dev->mt76.dev, "eeprom load fail, use default bin' package/kernel/mt76/patches/999-mt7915-eeprom-warn-loglevel.patch
           echo 'EEPROM_WARN_PATCH_OK'
 
-      - name: Fix RTL8221B SerDes root cause (ALDPS VEND2 + ctrl3 HiSGMII)
+      - name: Fix RTL8221B ALDPS register MMD (VEND1 -> VEND2)
         run: |
           set -e
           python3 - <<'PY'
@@ -108,26 +108,17 @@ jobs:
           open(p, 'w', encoding='utf-8').write(s)
           print('ALDPS_VEND2_OK')
 
-          # 728: ctrl3_ok only checks 0x16 (2500BASEX), 0x02 (SGMII) and,
-          # after our earlier fix, 0x12 (HiSGMII). G7615V2 RTL8221B actually
-          # reads 0x941f at the 2nd config_init (CTRL3_MODE_MASK=0x3f -> mode
-          # 0x1f); not matching it re-runs the PHY_HOLD handshake on every
-          # attach, which times out (-110) and leaves SerDes half-initialised
-          # (RX=0). Accept 0x1f as an active mode so an already-armed PHY
-          # (75b5[3:0]==8, force=0) skips the needless re-arm.
-          q = 'target/linux/zte/patches-7.3/728-net-zx279133-rtl8221b-serdes-sopc-fix.patch'
-          t = open(q, encoding='utf-8').read()
-          old = 'ctrl3_ok = ctrl3_mode == RTL822X_VND1_SERDES_CTRL3_MODE_2500BASEX ||'
-          new = 'ctrl3_ok = ctrl3_mode == RTL822X_VND1_SERDES_CTRL3_MODE_2500BASEX || ctrl3_mode == 0x12 || ctrl3_mode == 0x1f ||'
-          assert t.count(old) == 1, ('ctrl3', t.count(old))
-          t = t.replace(old, new)
-          open(q, 'w', encoding='utf-8').write(t)
-          print('CTRL3_HISGMII_OK')
+          print('ALDPS_VEND2_OK')
+
+          # NOTE: the 728 ctrl3 "skip re-arm on 0x1f/0x12" workaround has been
+          # REMOVED on purpose. Upstream (c355bebe) intends the SerDes to be
+          # re-armed whenever ctrl3 is not in a valid active mode, because the
+          # Gen2 RX tuning (31.0x6a04/0x6f10/0x6f11) is only applied on that
+          # path. Skipping it left RX dead.
           PY
-          echo '--- verify both patches edited in place ---'
+          echo '--- verify ALDPS patch edited in place ---'
           grep -q 'MDIO_MMD_VEND2, RTL8221B_PHYCR1' target/linux/generic/pending-6.12/720-04-net-phy-realtek-setup-aldps.patch
-          grep -q 'ctrl3_mode == 0x1f' target/linux/zte/patches-7.3/728-net-zx279133-rtl8221b-serdes-sopc-fix.patch
-          echo 'RTL8221B_SERDES_FIX_OK'
+          echo 'RTL8221B_ALDPS_FIX_OK'
 
       - name: Free disk space
         run: |
@@ -209,8 +200,31 @@ jobs:
           python3 /tmp/fix_realtek_73.py "$F"
           grep -q 'MDIO_MMD_VEND2,\|G7615_RTL8221B_PHYCR1' "$F"
           grep -q 'G7615_RTL8221B_PHYCR1' "$F"
-          grep -q 'ctrl3_mode == 0x1f' "$F" || { echo 'FAIL: ctrl3 active-mode 0x1f patch missing'; exit 1; }
+          grep -q 'rtl822xb_zte_arm_serdes' "$F" || { echo 'FAIL: generalized ZTE arm_serdes missing'; exit 1; }
+          grep -q '0x6a04, 0x0503' "$F" || { echo 'FAIL: Gen2 SerDes RX tuning missing'; exit 1; }
           echo 'KERNEL_SOURCE_RTL8221B_FIX_OK'
+
+      - name: Split RTL8226B/RTL8221B-CG PHY into C22 + C45 drivers (port c355bebe)
+        run: |
+          set -e
+          # G7615V2 mounts RTL8221B as an ieee802.3-c45 PHY, but the driver
+          # table only carried a C22-semantics entry for 0x001cc848, so in-band
+          # AN, rate matching and read_status all went through C22 callbacks and
+          # the SerDes ended half-initialised (link up, xmac_rx_frames stuck 0).
+          # Ports ONLY the realtek half of fxfall/ZWRT c355bebe; the XMAC half
+          # needs zx279133_nppt_gate_get/put which do not exist in ad4ee5a.
+          F=$(ls build_dir/target-*/linux-zte_zx279133/linux-*/drivers/net/phy/realtek/realtek_main.c 2>/dev/null | head -1)
+          echo "realtek source: $F"
+          test -n "$F"
+          echo 'IyEvdXNyL2Jpbi9lbnYgcHl0aG9uMw0KIyAtKi0gY29kaW5nOiB1dGYtOCAtKi0NCiIiIlBvcnQgdGhlIFJUTDgyMjZCL1JUTDgyMjFCLUNHIEMyMitDNDUgZHJpdmVyIHNwbGl0IChmeGZhbGwvWldSVCBjMzU1YmViZSkNCmludG8gdGhlIHByZXBhcmVkIDcuMyBrZXJuZWwgc291cmNlIChyZWFsdGVrX21haW4uYykuDQoNCldoeTogRzc2MTVWMiBtb3VudHMgUlRMODIyMUIgYXMgYW4gSUVFRSA4MDIuMy1jNDUgUEhZDQooY29tcGF0aWJsZSA9ICJldGhlcm5ldC1waHktaWVlZTgwMi4zLWM0NSIpIGJ1dCB0aGUgZHJpdmVyIHRhYmxlIG9ubHkgY2FycmllZA0KYSBDMjItc2VtYW50aWNzIGVudHJ5IGZvciAweDAwMWNjODQ4LCBzbyBpbi1iYW5kIEFOIC8gcmF0ZS1tYXRjaGluZyAvDQpyZWFkX3N0YXR1cyBhbGwgcmFuIHRocm91Z2ggQzIyIGNhbGxiYWNrcyAtPiBTZXJEZXMgaGFsZi1pbml0aWFsaXNlZCAoUlg9MCkuDQoNClB1cmUgUEhZLWxheWVyIGNoYW5nZTogbm8gWlRFIGRyaXZlciBzeW1ib2xzIHRvdWNoZWQgKHRoZSBYTUFDIGhhbGYgb2YgdGhlDQp1cHN0cmVhbSBwYXRjaCBuZWVkcyB6eDI3OTEzM19ucHB0X2dhdGVfZ2V0L3B1dCB3aGljaCBkbyBub3QgZXhpc3QgaW4gdGhpcw0KdHJlZSwgc28gaXQgaXMgaW50ZW50aW9uYWxseSBOT1QgcG9ydGVkKS4NCg0KVXNhZ2U6IGZpeF9ydGxfYzQ1X3NwbGl0LnB5IDxyZWFsdGVrX21haW4uYz4NCiIiIg0KaW1wb3J0IHJlDQppbXBvcnQgc3lzDQoNCnBhdGggPSBzeXMuYXJndlsxXQ0KcyA9IG9wZW4ocGF0aCwgZW5jb2Rpbmc9J3V0Zi04JykucmVhZCgpDQpvcmlnID0gcw0KDQpDNDVfTkFNRSA9ICdSVEw4MjI2Qi1DR19SVEw4MjIxQi1DRyAyLjVHYnBzIFBIWSAoQzQ1KScNCg0KaWYgJ1JUTF84MjIxQl9DRycgaW4gcyBhbmQgQzQ1X05BTUUgaW4gczoNCiAgICBwcmludCgnQUxSRUFEWV9BUFBMSUVEJykNCiAgICBzeXMuZXhpdCgwKQ0KDQpsb2cgPSBbXQ0KDQojIC0tLSAxKSBQSFkgSUQgZGVmaW5lIC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0NCmlmIG5vdCByZS5zZWFyY2gocideI2RlZmluZSBSVExfODIyMUJfQ0dcYicsIHMsIHJlLk0pOg0KICAgIG0gPSByZS5zZWFyY2gocideI2RlZmluZSBSVExfODIyMUJcdCsweDAwMWNjODQwXHMqJCcsIHMsIHJlLk0pDQogICAgaWYgbm90IG06DQogICAgICAgIG0gPSByZS5zZWFyY2gocideI2RlZmluZSBSVExfODIyMUJccysweDAwMWNjODQwXHMqJCcsIHMsIHJlLk0pDQogICAgaWYgbm90IG06DQogICAgICAgIHByaW50KCdGQUlMOiBhbmNob3IgI2RlZmluZSBSVExfODIyMUIgMHgwMDFjYzg0MCBub3QgZm91bmQnKQ0KICAgICAgICBzeXMuZXhpdCgxKQ0KICAgIHMgPSBzWzptLmVuZCgpXSArICdcbiNkZWZpbmUgUlRMXzgyMjFCX0NHXHRcdFx0XHQweDAwMWNjODQ4JyArIHNbbS5lbmQoKTpdDQogICAgbG9nLmFwcGVuZCgnZGVmaW5lIFJUTF84MjIxQl9DRycpDQoNCiMgLS0tIHByZWZsaWdodDogYXJlIHRoZSBDNDUgaGVscGVycyBwcmVzZW50IGluIHRoaXMga2VybmVsPyAtLS0tLS0tLS0tLS0tLS0tLQ0KUkVRVUlSRUQgPSBbJ3J0bDgyMnhfYzQ1X2dldF9mZWF0dXJlcycsICdydGw4MjJ4X2M0NV9jb25maWdfYW5lZycsDQogICAgICAgICAgICAncnRsODIyeGJfYzQ1X3JlYWRfc3RhdHVzJywgJ3J0bDgyMnhiX2dldF9yYXRlX21hdGNoaW5nJywNCiAgICAgICAgICAgICdydGxnZW5fYzQ1X3Jlc3VtZSddDQpPUFRJT05BTCA9IFsncnRsODIyeF9pbmJhbmRfY2FwcycsICdydGw4MjJ4X2NvbmZpZ19pbmJhbmQnXQ0KDQptaXNzaW5nID0gW3N5bSBmb3Igc3ltIGluIFJFUVVJUkVEIGlmIG5vdCByZS5zZWFyY2gocidcYiVzXGInICUgc3ltLCBzKV0NCmlmIG1pc3Npbmc6DQogICAgcHJpbnQoJ0ZBSUw6IGtlcm5lbCByZWFsdGVrX21haW4uYyBsYWNrcyBDNDUgaGVscGVyczogJXMnICUgJywgJy5qb2luKG1pc3NpbmcpKQ0KICAgIHByaW50KCctLS0gZmlsZSBiYW5uZXIgLS0tJykNCiAgICBmb3IgbGluZSBpbiBzLnNwbGl0bGluZXMoKVs6MTJdOg0KICAgICAgICBwcmludCgnICAgJywgbGluZSkNCiAgICBzeXMuZXhpdCgxKQ0KDQppbmJhbmQgPSBhbGwocmUuc2VhcmNoKHInXGIlc1xiJyAlIHN5bSwgcykgZm9yIHN5bSBpbiBPUFRJT05BTCkNCnByaW50KCdDNDUgaGVscGVycyBwcmVzZW50OyBpbmJhbmQgY2FsbGJhY2tzOiAlcycgJSAoJ3llcycgaWYgaW5iYW5kIGVsc2UgJ25vIChvbWl0dGVkKScpKQ0KDQp1c2VfaGVscGVyID0gcmUuc2VhcmNoKHInXGJydGxnZW5faXNfYzQ1X21hdGNoXGInLCBzKSBpcyBub3QgTm9uZQ0KDQoNCmRlZiBtYXRjaGVyKHdhbnRfYzQ1KToNCiAgICBpZiB1c2VfaGVscGVyOg0KICAgICAgICByZXR1cm4gJ1x0cmV0dXJuIHJ0bGdlbl9pc19jNDVfbWF0Y2gocGh5ZGV2LCBSVExfODIyMUJfQ0csICVzKTtcbicgJSAoDQogICAgICAgICAgICAndHJ1ZScgaWYgd2FudF9jNDUgZWxzZSAnZmFsc2UnKQ0KICAgIGlmIHdhbnRfYzQ1Og0KICAgICAgICByZXR1cm4gJ1x0cmV0dXJuIHBoeWRldi0+aXNfYzQ1ICYmIHBoeWRldi0+cGh5X2lkID09IFJUTF84MjIxQl9DRztcbicNCiAgICByZXR1cm4gJ1x0cmV0dXJuICFwaHlkZXYtPmlzX2M0NSAmJiBwaHlkZXYtPnBoeV9pZCA9PSBSVExfODIyMUJfQ0c7XG4nDQoNCg0KIyAtLS0gMikgbWF0Y2hfcGh5X2RldmljZSBoZWxwZXJzIC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0NCmlmICdydGw4MjIxYl9jZ19jMjJfbWF0Y2hfcGh5X2RldmljZScgbm90IGluIHM6DQogICAgYW5jaG9yID0gJ3N0YXRpYyBpbnQgcnRsODIyMWJfbWF0Y2hfcGh5X2RldmljZSgnDQogICAgaWYgYW5jaG9yIG5vdCBpbiBzOg0KICAgICAgICBwcmludCgnRkFJTDogYW5jaG9yIHJ0bDgyMjFiX21hdGNoX3BoeV9kZXZpY2UoKSBub3QgZm91bmQnKQ0KICAgICAgICBzeXMuZXhpdCgxKQ0KICAgIGkgPSBzLmluZGV4KGFuY2hvcikNCiAgICBqID0gcy5pbmRleCgnXG59XG4nLCBpKSArIGxlbignXG59XG4nKQ0KICAgIGlucyA9ICgNCiAgICAgICAgJ1xuJw0KICAgICAgICAnc3RhdGljIGludCBydGw4MjIxYl9jZ19jMjJfbWF0Y2hfcGh5X2RldmljZShzdHJ1Y3QgcGh5X2RldmljZSAqcGh5ZGV2LFxuJw0KICAgICAgICAnXHRcdFx0XHRcdCAgICBjb25zdCBzdHJ1Y3QgcGh5X2RyaXZlciAqcGh5ZHJ2KVxuJw0KICAgICAgICAne1xuJyArIG1hdGNoZXIoRmFsc2UpICsgJ31cbicNCiAgICAgICAgJ1xuJw0KICAgICAgICAnc3RhdGljIGludCBydGw4MjIxYl9jZ19jNDVfbWF0Y2hfcGh5X2RldmljZShzdHJ1Y3QgcGh5X2RldmljZSAqcGh5ZGV2LFxuJw0KICAgICAgICAnXHRcdFx0XHRcdCAgICBjb25zdCBzdHJ1Y3QgcGh5X2RyaXZlciAqcGh5ZHJ2KVxuJw0KICAgICAgICAne1xuJyArIG1hdGNoZXIoVHJ1ZSkgKyAnfVxuJw0KICAgICkNCiAgICBzID0gc1s6al0gKyBpbnMgKyBzW2o6XQ0KICAgIGxvZy5hcHBlbmQoJ21hdGNoX3BoeV9kZXZpY2UgaGVscGVycyAoaGVscGVyPSVzKScgJSB1c2VfaGVscGVyKQ0KDQojIC0tLSAzKSBDMjIgZW50cnk6IGlkLW1hdGNoIC0+IG1hdGNoX3BoeV9kZXZpY2UgLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQ0Kb2xkX2hkciA9ICgnXHRcdFBIWV9JRF9NQVRDSF9FWEFDVCgweDAwMWNjODQ4KSxcbicNCiAgICAgICAgICAgJ1x0XHQubmFtZVx0XHQ9ICJSVEw4MjI2Qi1DR19SVEw4MjIxQi1DRyAyLjVHYnBzIFBIWSIsXG4nKQ0KbmV3X2hkciA9ICgnXHRcdC5tYXRjaF9waHlfZGV2aWNlID0gcnRsODIyMWJfY2dfYzIyX21hdGNoX3BoeV9kZXZpY2UsXG4nDQogICAgICAgICAgICdcdFx0Lm5hbWVcdFx0PSAiUlRMODIyNkItQ0dfUlRMODIyMUItQ0cgMi41R2JwcyBQSFkgKEMyMikiLFxuJykNCmlmIHMuY291bnQob2xkX2hkcikgIT0gMToNCiAgICBwcmludCgnRkFJTDogQzIyIHRhYmxlIGhlYWRlciBhbmNob3IgY291bnQ9JWQgKGV4cGVjdGVkIDEpJyAlIHMuY291bnQob2xkX2hkcikpDQogICAgc3lzLmV4aXQoMSkNCnMgPSBzLnJlcGxhY2Uob2xkX2hkciwgbmV3X2hkcikNCmxvZy5hcHBlbmQoJ0MyMiBlbnRyeSAtPiBtYXRjaF9waHlfZGV2aWNlJykNCg0KIyAtLS0gNCkgaW5zZXJ0IHRoZSBDNDUgZHJpdmVyIGVudHJ5IHJpZ2h0IGFmdGVyIHRoZSBDMjIgb25lIC0tLS0tLS0tLS0tLS0tLS0tDQppZiBDNDVfTkFNRSBub3QgaW4gczoNCiAgICBiYXNlID0gJyJSVEw4MjI2Qi1DR19SVEw4MjIxQi1DRyAyLjVHYnBzIFBIWSAoQzIyKSInDQogICAgayA9IHMuaW5kZXgoYmFzZSkNCiAgICB0YWlsID0gJ1x0XHQud3JpdGVfbW1kXHQ9IHJ0bDgyMnhiX3dyaXRlX21tZCxcbicNCiAgICBlID0gcy5pbmRleCh0YWlsLCBrKSArIGxlbih0YWlsKQ0KICAgIGM0NSA9ICgNCiAgICAgICAgJ1x0fSwge1xuJw0KICAgICAgICAnXHRcdC5tYXRjaF9waHlfZGV2aWNlID0gcnRsODIyMWJfY2dfYzQ1X21hdGNoX3BoeV9kZXZpY2UsXG4nDQogICAgICAgICdcdFx0Lm5hbWVcdFx0PSAiJyArIEM0NV9OQU1FICsgJyIsXG4nDQogICAgICAgICdcdFx0LmNvbmZpZ19pbml0XHQ9IHJ0bDgyMnhiX2NvbmZpZ19pbml0LFxuJw0KICAgICkNCiAgICBpZiBpbmJhbmQ6DQogICAgICAgIGM0NSArPSAoJ1x0XHQuaW5iYW5kX2NhcHNcdD0gcnRsODIyeF9pbmJhbmRfY2FwcyxcbicNCiAgICAgICAgICAgICAgICAnXHRcdC5jb25maWdfaW5iYW5kXHQ9IHJ0bDgyMnhfY29uZmlnX2luYmFuZCxcbicpDQogICAgYzQ1ICs9ICgNCiAgICAgICAgJ1x0XHQuZ2V0X3JhdGVfbWF0Y2hpbmcgPSBydGw4MjJ4Yl9nZXRfcmF0ZV9tYXRjaGluZyxcbicNCiAgICAgICAgJ1x0XHQuZ2V0X2ZlYXR1cmVzXHQ9IHJ0bDgyMnhfYzQ1X2dldF9mZWF0dXJlcyxcbicNCiAgICAgICAgJ1x0XHQuY29uZmlnX2FuZWdcdD0gcnRsODIyeF9jNDVfY29uZmlnX2FuZWcsXG4nDQogICAgICAgICdcdFx0LnJlYWRfc3RhdHVzXHQ9IHJ0bDgyMnhiX2M0NV9yZWFkX3N0YXR1cyxcbicNCiAgICAgICAgJ1x0XHQuc3VzcGVuZFx0PSBnZW5waHlfYzQ1X3BtYV9zdXNwZW5kLFxuJw0KICAgICAgICAnXHRcdC5yZXN1bWVcdFx0PSBydGxnZW5fYzQ1X3Jlc3VtZSxcbicNCiAgICAgICAgJ1x0XHQucmVhZF9wYWdlXHQ9IHJ0bDgyMXhfcmVhZF9wYWdlLFxuJw0KICAgICAgICAnXHRcdC53cml0ZV9wYWdlXHQ9IHJ0bDgyMXhfd3JpdGVfcGFnZSxcbicNCiAgICAgICAgJ1x0XHQucmVhZF9tbWRcdD0gcnRsODIyeGJfcmVhZF9tbWQsXG4nDQogICAgICAgICdcdFx0LndyaXRlX21tZFx0PSBydGw4MjJ4Yl93cml0ZV9tbWQsXG4nDQogICAgKQ0KICAgIHMgPSBzWzplXSArIGM0NSArIHNbZTpdDQogICAgbG9nLmFwcGVuZCgnQzQ1IGRyaXZlciBlbnRyeSBpbnNlcnRlZCcpDQoNCiMgLS0tIHNhbml0eTogYnJhY2UgYmFsYW5jZSBvZiB0aGUgZHJpdmVyIHRhYmxlIHJlZ2lvbiAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tDQppZiBzLmNvdW50KCdydGw4MjIxYl9jZ19jNDVfbWF0Y2hfcGh5X2RldmljZScpIDwgMjoNCiAgICBwcmludCgnRkFJTDogQzQ1IG1hdGNoIGhlbHBlciByZWZlcmVuY2VkIG9ubHkgJWQgdGltZShzKScNCiAgICAgICAgICAlIHMuY291bnQoJ3J0bDgyMjFiX2NnX2M0NV9tYXRjaF9waHlfZGV2aWNlJykpDQogICAgc3lzLmV4aXQoMSkNCg0Kb3BlbihwYXRoLCAndycsIGVuY29kaW5nPSd1dGYtOCcpLndyaXRlKHMpDQpwcmludCgnUlRMX0M0NV9TUExJVF9PSzonLCAnOyAnLmpvaW4obG9nKSkNCnByaW50KCdjaGFuZ2VkIGJ5dGVzOiAlZCAtPiAlZCcgJSAobGVuKG9yaWcpLCBsZW4ocykpKQ0K' | base64 -d > /tmp/fix_rtl_c45_split.py
+          python3 /tmp/fix_rtl_c45_split.py "$F"
+          echo '--- driver entries (C22 + C45) ---'
+          grep -A 34 'PHY (C22)' "$F" || true
+          grep -q '#define RTL_8221B_CG' "$F"
+          grep -q 'rtl8221b_cg_c22_match_phy_device' "$F"
+          grep -q 'rtl8221b_cg_c45_match_phy_device' "$F"
+          grep -q 'RTL8226B-CG_RTL8221B-CG 2.5Gbps PHY (C45)' "$F"
+          echo 'RTL_C45_SPLIT_INJECTED_OK'
 
       - name: Apply XMAC SGMII re-init fix (issue #154) into prepared source
         run: |
@@ -281,7 +295,13 @@ jobs:
           test -n "$R"
           grep -q 'G7615_RTL8221B_PHYCR1' "$R/realtek_main.c" || { echo 'FAIL: ALDPS VEND2 fix missing from compiled source'; exit 1; }
           grep -q 'MDIO_MMD_VEND2, RTL8221B_PHYCR1' "$R/realtek_main.c" || echo 'NOTE: 6.12 ALDPS patch not applied (expected on 7.3); using G7615_* defines instead'
-          grep -q 'ctrl3_mode == 0x1f' "$R/realtek_main.c" || { echo 'FAIL: ctrl3 active-mode 0x1f missing'; exit 1; }
+          echo '--- verify C22/C45 PHY driver split compiled in (port of c355bebe) ---'
+          grep -q '#define RTL_8221B_CG' "$R/realtek_main.c" || { echo 'FAIL: RTL_8221B_CG define missing'; exit 1; }
+          grep -q 'RTL8226B-CG_RTL8221B-CG 2.5Gbps PHY (C45)' "$R/realtek_main.c" || { echo 'FAIL: C45 driver entry missing'; exit 1; }
+          grep -q 'rtl8221b_cg_c45_match_phy_device' "$R/realtek_main.c" || { echo 'FAIL: C45 match helper missing'; exit 1; }
+          grep -q 'rtl8221b_cg_c22_match_phy_device' "$R/realtek_main.c" || { echo 'FAIL: C22 match helper missing'; exit 1; }
+          grep -q '0x6a04, 0x0503' "$R/realtek_main.c" || { echo 'FAIL: Gen2 SerDes RX tuning missing'; exit 1; }
+          echo 'RTL_C45_SPLIT_VERIFY_OK'
           # 731 must be gone: lan1 keeps SGMII+2500BASE-X dual capability
           M=$(ls -d build_dir/target-*/linux-*/linux-*/drivers/net/ethernet/zte 2>/dev/null | head -1)
           test -n "$M"
@@ -342,4 +362,4 @@ jobs:
           gh release create "$TAG" bin/targets/zte/zx279133/*g7615v2* \
             --repo "${{ github.repository }}" \
             --title "ZWRT G7615V2 ($TAG)" \
-            --notes "Build from fxfall/ZWRT pinned ad4ee5a (last validated tree). DIAGNOSTIC BUILD: adds dev_info dumps (G7615_SERDES / G7615_XMAC tags) of Uni SerDes 0x54/0xcc/0xd0/0xe4 (+PLL_LOCK/RX_LOS/CDR_LOCK), XMAC TX_CTRL/sopc_*, and XPCS devad3/30 for issue#154 forensics (userland /dev/mem blocked by STRICT_DEVMEM). Read-only dumps; no logic change. Retains: PCIe full SerDes init (fix pcie1 14c3:7906), ALDPS VEND2 + ctrl3 0x12/0x1f (-110 fix), issue#154 XMAC SGMII re-init. CN timezone + Chinese LuCI. mt7915 eeprom warn downgraded to dbg."
+            --notes "Build from fxfall/ZWRT pinned ad4ee5a (WiFi stack unchanged: out-of-tree mtwifi, WiFi verified good). NEW in this build: ports the realtek half of upstream c355bebe -- RTL8226B-CG/RTL8221B-CG (0x001cc848) driver table split into a C22 entry plus a real C45 entry (inband_caps/config_inband/get_rate_matching/C45 config_aneg+read_status), because G7615V2 mounts this PHY as ieee802.3-c45 while the table only had C22 callbacks -> in-band AN and rate matching ran on the wrong semantics (link up, xmac_rx_frames stuck at 0). Also REVERTED the earlier local ctrl3 0x12/0x1f skip workaround so the ZTE PHY_HOLD re-arm path runs again and re-applies Gen2 RX tuning (31.0x6a04/0x6f10/0x6f11). Retains: PCIe full SerDes init (fix pcie1 14c3:7906), ALDPS via VEND2 PHYCR1, issue#154 XMAC SGMII re-init, and read-only G7615_SERDES/G7615_XMAC dev_info dumps for forensics. CN timezone + Chinese LuCI. mt7915 eeprom warn downgraded to dbg."
