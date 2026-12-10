@@ -212,6 +212,25 @@ jobs:
           grep -q 'ctrl3_mode == 0x1f' "$F" || { echo 'FAIL: ctrl3 active-mode 0x1f patch missing'; exit 1; }
           echo 'KERNEL_SOURCE_RTL8221B_FIX_OK'
 
+      - name: Apply XMAC SGMII re-init fix (issue #154) into prepared source
+        run: |
+          set -e
+          # issue #154: first attach after 2500BASE-X -> SGMII mode switch
+          # leaves RX dead; a mode-unchanged re-attach recovers. Mirror that
+          # proven down/up recovery by re-running xmac_sgmii_init() once,
+          # 20ms later, on the attach that actually switched SerDes mode.
+          Z=$(ls -d build_dir/target-*/linux-zte_zx279133/linux-*/drivers/net/ethernet/zte 2>/dev/null | head -1)
+          echo "zte eth source dir: $Z"
+          test -n "$Z"
+          test -f "$Z/zx279133-mac.c"
+          test -f "$Z/zx279133.h"
+          echo 'IyEvdXNyL2Jpbi9lbnYgcHl0aG9uMwojIC0qLSBjb2Rpbmc6IHV0Zi04IC0qLQoiIiJBZGQgeG1hY19yZWluaXRfbmVlZGVkIGxvZ2ljIChhZGFwdGVkIGZyb20gZnhmYWxsL1pXUlQgaXNzdWUgIzE1NCkgdG8gdGhlCnByZXBhcmVkIFpXUlQgNy4zIGtlcm5lbCBzb3VyY2UsIGZvciBHNzYxNVYyIGxhbjEgUlgtZGVhZC1vbi1tb2RlLXN3aXRjaC4KClJhdGlvbmFsZTogdGhlIGZpcnN0IGF0dGFjaCBhZnRlciBhIDI1MDBCQVNFLVggLT4gU0dNSUkgU2VyRGVzIG1vZGUgc3dpdGNoCmxlYXZlcyB0aGUgWE1BQyBSWCBwYXRoIGRlYWQ7IGEgc2Vjb25kIGF0dGFjaCAobm8gbW9kZSBzd2l0Y2gpIHJlY292ZXJzLgpNaXJyb3IgdGhlIHByb3ZlbiBkb3duL3VwIHJlY292ZXJ5IGJ5IHJlLXJ1bm5pbmcgeG1hY19zZ21paV9pbml0KCkgb25jZSwKMjAgbXMgbGF0ZXIsIG9uIHRoZSBhdHRhY2ggdGhhdCBzd2l0Y2hlZCB0aGUgbW9kZS4KIiIiCmltcG9ydCByZSwgc3lzCgpkZWYgZWRpdChwYXRoLCBlZGl0cyk6CiAgICBzID0gb3BlbihwYXRoLCBlbmNvZGluZz0ndXRmLTgnKS5yZWFkKCkKICAgIGZvciB0YWcsIG9sZCwgbmV3IGluIGVkaXRzOgogICAgICAgIGMgPSBzLmNvdW50KG9sZCkKICAgICAgICBhc3NlcnQgYyA9PSAxLCAodGFnLCAnYW5jaG9yIGNvdW50JywgYykKICAgICAgICBzID0gcy5yZXBsYWNlKG9sZCwgbmV3KQogICAgb3BlbihwYXRoLCAndycsIGVuY29kaW5nPSd1dGYtOCcpLndyaXRlKHMpCgpoX3BhdGgsIG1hY19wYXRoID0gc3lzLmFyZ3ZbMV0sIHN5cy5hcmd2WzJdCgojIDEpIHN0cnVjdCB6eDI3OTEzM19ldGg6IGFkZCBmbGFnIChpbiB6eDI3OTEzMy5oKQplZGl0KGhfcGF0aCwgWygKICAgICdzdHJ1Y3QtZmxhZycsCiAgICAnc3RydWN0IHp4Mjc5MTMzX2V0aCB7XG5cdHN0cnVjdCBkZXZpY2UgKmRldjsnLAogICAgJ3N0cnVjdCB6eDI3OTEzM19ldGgge1xuXHRib29sIHhtYWNfcmVpbml0X25lZWRlZDtcblx0c3RydWN0IGRldmljZSAqZGV2OycsCildKQoKIyAyKSB6eDI3OTEzM19tYWNfcHJlcGFyZSgpOiBzZXQgZmxhZyBvbiBzdWNjZXNzZnVsIG1vZGUgc3dpdGNoCmVkaXQobWFjX3BhdGgsIFsoCiAgICAncHJlcGFyZS1zZXRmbGFnJywKICAgICdcdFx0ZXRoLT5ob3N0X2ludGVyZmFjZSA9IGludGVyZmFjZTtcbicKICAgICdcdFx0dXNsZWVwX3JhbmdlKDIwMDAsIDI1MDApO1xuJwogICAgJ1x0XHRyZXR1cm4gMDsnLAogICAgJ1x0XHRldGgtPmhvc3RfaW50ZXJmYWNlID0gaW50ZXJmYWNlO1xuJwogICAgJ1x0XHRldGgtPnhtYWNfcmVpbml0X25lZWRlZCA9IHRydWU7XG4nCiAgICAnXHRcdHVzbGVlcF9yYW5nZSgyMDAwLCAyNTAwKTtcbicKICAgICdcdFx0cmV0dXJuIDA7JywKKV0pCgojIDMpIHp4Mjc5MTMzX21hY19saW5rX3VwKCk6IHJlLXJ1biBTR01JSSBpbml0IG9uY2UgYWZ0ZXIgYSBtb2RlIHN3aXRjaAplZGl0KG1hY19wYXRoLCBbKAogICAgJ2xpbmt1cC1yZWluaXQnLAogICAgJ1x0XHRpZiAocmV0KSB7XG4nCiAgICAnXHRcdFx0ZGV2X2VycihldGgtPmRldixcbicKICAgICdcdFx0XHRcdCJTR01JSSBYTUFDIGluaXRpYWxpemF0aW9uIGZhaWxlZDogJWRcXG4iLCByZXQpO1xuJwogICAgJ1x0XHRcdGdvdG8gb3V0X3VubG9jaztcbicKICAgICdcdFx0fVxuJwogICAgJ1x0fSBlbHNlIHsnLAogICAgJ1x0XHRpZiAocmV0KSB7XG4nCiAgICAnXHRcdFx0ZGV2X2VycihldGgtPmRldixcbicKICAgICdcdFx0XHRcdCJTR01JSSBYTUFDIGluaXRpYWxpemF0aW9uIGZhaWxlZDogJWRcXG4iLCByZXQpO1xuJwogICAgJ1x0XHRcdGdvdG8gb3V0X3VubG9jaztcbicKICAgICdcdFx0fVxuXG4nCiAgICAnXHRcdGlmIChldGgtPnhtYWNfcmVpbml0X25lZWRlZCkge1xuJwogICAgJ1x0XHRcdGV0aC0+eG1hY19yZWluaXRfbmVlZGVkID0gZmFsc2U7XG4nCiAgICAnXHRcdFx0dXNsZWVwX3JhbmdlKDIwMDAwLCAyMTAwMCk7XG4nCiAgICAnXHRcdFx0cmV0ID0gengyNzkxMzNfeG1hY19zZ21paV9pbml0KGV0aCwgc3BlZWQsIGR1cGxleCxcbicKICAgICdcdFx0XHRcdFx0XHQgICAgICAgcGh5bGlua19hdXRvbmVnX2luYmFuZChtb2RlKSB8fFxuJwogICAgJ1x0XHRcdFx0XHRcdCAgICAgICAhKHBoeSAmJiBwaHktPmRydiAmJlxuJwogICAgJ1x0XHRcdFx0XHRcdFx0IHBoeS0+ZHJ2LT5jb25maWdfaW5iYW5kKSk7XG4nCiAgICAnXHRcdFx0aWYgKHJldClcbicKICAgICdcdFx0XHRcdGRldl9lcnIoZXRoLT5kZXYsICJTR01JSSByZS1pbml0IGZhaWxlZDogJWRcXG4iLCByZXQpO1xuJwogICAgJ1x0XHRcdGVsc2VcbicKICAgICdcdFx0XHRcdGRldl9pbmZvKGV0aC0+ZGV2LFxuJwogICAgJ1x0XHRcdFx0XHQgIlNHTUlJIHJlLWluaXQgYWZ0ZXIgU2VyRGVzIG1vZGUgc3dpdGNoXFxuIik7XG4nCiAgICAnXHRcdH1cbicKICAgICdcdH0gZWxzZSB7JywKKV0pCgpwcmludCgnWE1BQ19SRUlOSVRfRklYX09LJykK' | base64 -d > /tmp/fix_xmac_reinit.py
+          python3 /tmp/fix_xmac_reinit.py "$Z/zx279133.h" "$Z/zx279133-mac.c"
+          grep -q 'bool xmac_reinit_needed;' "$Z/zx279133.h"
+          grep -q 'eth->xmac_reinit_needed = true;' "$Z/zx279133-mac.c"
+          grep -q 'SGMII re-init after SerDes mode switch' "$Z/zx279133-mac.c"
+          echo 'XMAC_REINIT_SOURCE_FIX_OK'
+
       - name: Build firmware
         run: |
           make -j$(nproc) || (echo 'parallel build failed, retry serial with logs' && make -j1 V=s)
@@ -265,6 +284,12 @@ jobs:
             echo 'WARN: no patched mt76 copy found in build_dir/target-* (package may vendor the source elsewhere); not blocking release'
           fi
           echo 'PCIE_VERIFY4_OK'
+          echo '--- verify XMAC SGMII re-init fix compiled in (issue #154) ---'
+          ZV=$(ls -d build_dir/target-*/linux-zte_zx279133/linux-*/drivers/net/ethernet/zte 2>/dev/null | head -1)
+          test -n "$ZV"
+          grep -q 'bool xmac_reinit_needed;' "$ZV/zx279133.h" || { echo 'FAIL: xmac_reinit flag missing'; exit 1; }
+          grep -q 'SGMII re-init after SerDes mode switch' "$ZV/zx279133-mac.c" || { echo 'FAIL: SGMII re-init logic missing'; exit 1; }
+          echo 'XMAC_REINIT_VERIFY_OK'
 
       - name: List output
         run: |
@@ -290,4 +315,4 @@ jobs:
           gh release create "$TAG" bin/targets/zte/zx279133/*g7615v2* \
             --repo "${{ github.repository }}" \
             --title "ZWRT G7615V2 ($TAG)" \
-            --notes "Build from fxfall/ZWRT pinned ad4ee5a (last validated tree). PCIe: force full SerDes init for both RCs (fix pcie1 14c3:7906 enumeration). CONFIG_DEVMEM enabled for retrain debugging. CN timezone + Chinese LuCI. RTL8221B SerDes root-cause fix: ALDPS PHYCR1 to VEND2 + ctrl3 active modes 0x12/0x1f (fix 2.5G -110/RX=0). mt7915 eeprom warn downgraded to dbg. Test build."
+            --notes "Build from fxfall/ZWRT pinned ad4ee5a (last validated tree). PCIe: force full SerDes init for both RCs (fix pcie1 14c3:7906 enumeration). CONFIG_DEVMEM enabled for retrain debugging. CN timezone + Chinese LuCI. RTL8221B SerDes root-cause fix: ALDPS PHYCR1 to VEND2 + ctrl3 active modes 0x12/0x1f (fix 2.5G -110/RX=0). Plus issue#154 XMAC SGMII re-init after SerDes mode switch (fix lan1 RX dead). mt7915 eeprom warn downgraded to dbg. Test build."
