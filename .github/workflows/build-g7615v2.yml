@@ -41,7 +41,7 @@ jobs:
           echo '--- tweaks script ---'
           cat files/etc/uci-defaults/99-zte-tweaks
 
-      - name: Preload real MT7916 EEPROM + guard preinit symlink
+      - name: Preload real MT7916 EEPROM (native mt76 caldata hotplug)
         run: |
           set -e
           mkdir -p files/lib/firmware/mediatek
@@ -51,13 +51,13 @@ jobs:
           wc -c files/lib/firmware/mediatek/mt7916_eeprom.bin
           md5sum files/lib/firmware/mediatek/mt7916_eeprom.bin
           test "$(md5sum files/lib/firmware/mediatek/mt7916_eeprom.bin | cut -d' ' -f1)" = "682da9fd744bb45a9269c934b98217f4"
-          PF=package/zte/zte-mtwifi-support/files/81_zte_mtwifi_caldata
-          test -f "$PF"
-          sed -i 's#ln -sf "$stage_mt76" /lib/firmware/mt7916_eeprom.bin#[ -s /lib/firmware/mt7916_eeprom.bin ] || ln -sf "$stage_mt76" /lib/firmware/mt7916_eeprom.bin#' "$PF"
-          sed -i 's#ln -sf "$stage_mt76" /lib/firmware/mediatek/mt7916_eeprom.bin#[ -s /lib/firmware/mediatek/mt7916_eeprom.bin ] || ln -sf "$stage_mt76" /lib/firmware/mediatek/mt7916_eeprom.bin#' "$PF"
-          echo "--- guarded preinit (must show [ -s ... ] || ln -sf) ---"
-          grep -nE 'stage_mt76.*ln -sf|-s /lib/firmware' "$PF"
-          grep -Fq '[ -s /lib/firmware/mediatek/mt7916_eeprom.bin ] || ln -sf' "$PF"
+          # master uses native mt76 + target/linux/zte/zx279133/base-files/etc/
+          # hotplug.d/firmware/11-mt7916-caldata, which exits early when
+          # /lib/firmware/$FIRMWARE already exists -> the preloaded real 4 KiB
+          # per-unit caldata always wins.  The old out-of-tree
+          # package/zte/zte-mtwifi-support (and its preinit symlink) is gone
+          # from master, so no preinit guard is needed any more.
+          test -s files/lib/firmware/mt7916_eeprom.bin
           echo 'EEPROM_PRELOAD_OK'
 
       - name: Patch mt76 mt7915 eeprom warn loglevel (dev_warn -> dev_dbg)
@@ -125,7 +125,7 @@ jobs:
           echo '--- final target/profile ---'
           grep -E '^CONFIG_TARGET_zte|^CONFIG_TARGET_zte_zx279133_DEVICE' .config
           echo '--- wifi/driver packages ---'
-          grep -E '^CONFIG_PACKAGE_(kmod-mt7915e|kmod-mt7916-firmware|wpad-openssl|zte-mtwifi-support)=' .config || true
+          grep -E '^CONFIG_PACKAGE_(kmod-mt7915e|kmod-mt7916-firmware|wpad-openssl|zte-wlan-caldata)=' .config || true
           echo '--- added packages actually enabled? ---'
           for p in luci-i18n-base-zh-cn luci-i18n-firewall-zh-cn luci-app-ttyd usbutils kmod-usb-xhci-hcd kmod-usb-storage kmod-fs-ext4 kmod-fs-vfat block-mount; do
             if grep -q "^CONFIG_PACKAGE_$p=y" .config; then echo "OK   $p"; else echo "MISS $p"; fi
@@ -163,7 +163,7 @@ jobs:
           echo '--- g7615v2 files ---'
           ls -lh bin/targets/zte/zx279133/*g7615v2* || true
           echo '--- manifest wifi bits ---'
-          grep -iE 'mt7915|mt7916|zte-mtwifi' bin/targets/zte/zx279133/*g7615v2*.manifest 2>/dev/null | head -20 || true
+          grep -iE 'mt7915|mt7916|zte-wlan' bin/targets/zte/zx279133/*g7615v2*.manifest 2>/dev/null | head -20 || true
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
