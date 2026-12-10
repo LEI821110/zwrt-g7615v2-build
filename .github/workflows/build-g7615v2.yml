@@ -231,6 +231,27 @@ jobs:
           grep -q 'SGMII re-init after SerDes mode switch' "$Z/zx279133-mac.c"
           echo 'XMAC_REINIT_SOURCE_FIX_OK'
 
+      - name: Add SerDes/XMAC/XPCS diagnostic dumps (issue #154 forensics)
+        run: |
+          set -e
+          # Userland /dev/mem is blocked by STRICT_DEVMEM, so dump the three
+          # register groups issue #154 needs from inside the kernel via dev_info:
+          # SerDes 0xd0/0xe4 (+PLL_LOCK/RX_LOS/CDR_LOCK), XMAC TX_CTRL+sopc_*,
+          # and XPCS devad3/30. Read-only; no logic or register writes changed.
+          Z=$(ls -d build_dir/target-*/linux-zte_zx279133/linux-*/drivers/net/ethernet/zte 2>/dev/null | head -1)
+          U=$(ls -d build_dir/target-*/linux-zte_zx279133/linux-*/drivers/phy/zte 2>/dev/null | head -1)
+          echo "zte eth dir: $Z"
+          echo "zte phy dir: $U"
+          test -n "$Z"
+          test -n "$U"
+          test -f "$Z/zx279133-mac.c"
+          test -f "$U/phy-zx279133-uni-serdes.c"
+          echo 'IyEvdXNyL2Jpbi9lbnYgcHl0aG9uMwojIC0qLSBjb2Rpbmc6IHV0Zi04IC0qLQoiIiJBZGQgcmVhZC1vbmx5IGRpYWdub3N0aWMgZGV2X2luZm8gZHVtcHMgaW50byBwcmVwYXJlZCBaV1JUIDcuMyBzb3VyY2VzLgoKQ292ZXJzIHRoZSB0aHJlZSByZWdpc3RlciBncm91cHMgaXNzdWUgIzE1NCBhc2tzIGZvciwgc28gYSBUVEwvZG1lc2cgY2FwdHVyZQpjYW4gY2xvc2UgdGhlIHJvb3QtY2F1c2UgY2hhaW4gd2l0aG91dCAvZGV2L21lbSAoU1RSSUNUX0RFVk1FTSBibG9ja3MgdXNlcmxhbmQpOgogIDEuIFVuaSBTZXJEZXMgIDogTU9ERV9DVFJMKDB4NTQpLCBTQ19QTExfU1RBVFVTKDB4Y2MpLCBQTExfU1RBVFVTKDB4ZDApLAogICAgICAgICAgICAgICAgICAgUlhfU1RBVFVTKDB4ZTQpICsgUExMX0xPQ0svUlhfTE9TL0NEUl9MT0NLIGJpdCBkZWNvZGUuCiAgMi4gWE1BQyAgICAgICAgOiBUWF9DVFJML1JYX0NUUkwvRFVQTEVYL01JU0NfQ0ZHICsgU09QQyByZWFkeS9zZW5kL1JSL1RPL1JFUS4KICAzLiBYUENTICAgICAgICA6IGRldmFkMyByMC9yMS9yOCwgZGV2YWQzMCByOC9yOSAodmlhIG1kaW9kZXZfYzQ1X3JlYWQpLgoKT25seSBhZGRzIGRldl9pbmZvKCkgY2FsbHMuIE5vIGxvZ2ljL3JlZ2lzdGVyIHdyaXRlcyBjaGFuZ2VkLiBJZGVtcG90ZW50LgpVc2FnZTogcHl0aG9uMyBmaXhfc2VyZGVzX2R1bXAucHkgPHVuaS1zZXJkZXMuYz4gPHp4Mjc5MTMzLW1hYy5jPgoiIiIKaW1wb3J0IHN5cwoKU0VSREVTX0FOQ0hPUiA9ICgKICAgICdcdFx0XHQgcmVhZGwocHJpdi0+c2VyZGVzICsgWlgyNzkxMzNfVU5JX1NFUkRFU19SWF9TVEFUVVMpKTtcbicKICAgICdcdHByaXYtPnBvd2VyZWQgPSB0cnVlOycKKQpTRVJERVNfQUREID0gJycnXHRcdFx0IHJlYWRsKHByaXYtPnNlcmRlcyArIFpYMjc5MTMzX1VOSV9TRVJERVNfUlhfU1RBVFVTKSk7Clx0LyogRzc2MTUgZGlhZ25vc3RpYzogZHVtcCBVbmkgU2VyRGVzIHN0YXRlIGZvciBpc3N1ZSAjMTU0IGZvcmVuc2ljcy4gKi8KXHQgZGV2X2luZm8ocHJpdi0+ZGV2LApcdFx0ICAiRzc2MTVfU0VSREVTIGlmPSVzIGlzMTMyPSVkIE1PREU9JSN4IFNDX1BMTD0lI3ggUExMPSUjeCBQTExfTE9DSz0lZCBSWD0lI3ggUlhfTE9TPSVkIENEUl9MT0NLPSVkXFxuIiwKXHRcdCAgcGh5X21vZGVzKHByaXYtPmludGVyZmFjZSksIHByaXYtPmlzX3p4Mjc5MTMyLApcdFx0ICByZWFkbChwcml2LT5zZXJkZXMgKyBaWDI3OTEzM19VTklfU0VSREVTX01PREVfQ1RSTCksClx0XHQgIHJlYWRsKHByaXYtPnNlcmRlcyArIFpYMjc5MTMzX1VOSV9TRVJERVNfU0NfUExMX1NUQVRVUyksClx0XHQgIHJlYWRsKHByaXYtPnNlcmRlcyArIFpYMjc5MTMzX1VOSV9TRVJERVNfUExMX1NUQVRVUyksClx0XHQgICEhKHJlYWRsKHByaXYtPnNlcmRlcyArIFpYMjc5MTMzX1VOSV9TRVJERVNfUExMX1NUQVRVUykgJgpcdFx0ICAgICBaWDI3OTEzM19VTklfU0VSREVTX1BMTF9MT0NLKSwKXHRcdCAgcmVhZGwocHJpdi0+c2VyZGVzICsgWlgyNzkxMzNfVU5JX1NFUkRFU19SWF9TVEFUVVMpLApcdFx0ICAhIShyZWFkbChwcml2LT5zZXJkZXMgKyBaWDI3OTEzM19VTklfU0VSREVTX1JYX1NUQVRVUykgJgpcdFx0ICAgICBaWDI3OTEzM19VTklfU0VSREVTX1JYX0xPUyksClx0XHQgICEhKHJlYWRsKHByaXYtPnNlcmRlcyArIFpYMjc5MTMzX1VOSV9TRVJERVNfUlhfU1RBVFVTKSAmClx0XHQgICAgIFpYMjc5MTMzX1VOSV9TRVJERVNfQ0RSX0xPQ0spKTsKXHRwcml2LT5wb3dlcmVkID0gdHJ1ZTsnJycKCk1BQ19BTkNIT1IgPSAoCiAgICAnXHRpZiAoIWV0aC0+bXVsdGlfcG9ydF9tb2RlICYmIHp4Mjc5MTMzX3dhbl9wb3J0X2JyaW5ndXAoZXRoKSlcbicKICAgICdcdFx0ZGV2X2VycihldGgtPmRldiwgIldBTiBwb3J0IGJyaW5nLXVwIGZhaWxlZFxcbiIpO1xuJwogICAgJ1xuJwogICAgJ291dF91bmxvY2s6JwopCk1BQ19BREQgPSAnJydcdGlmICghZXRoLT5tdWx0aV9wb3J0X21vZGUgJiYgengyNzkxMzNfd2FuX3BvcnRfYnJpbmd1cChldGgpKQpcdFx0ZGV2X2VycihldGgtPmRldiwgIldBTiBwb3J0IGJyaW5nLXVwIGZhaWxlZFxcbiIpOwoKXHQvKiBHNzYxNSBkaWFnbm9zdGljOiBkdW1wIFhNQUMgKyBYUENTIHN0YXRlIGZvciBpc3N1ZSAjMTU0IGZvcmVuc2ljcy4gKi8KXHR7Clx0XHR2b2lkIF9faW9tZW0gKl9neCA9IGV0aC0+YmFzZSArIHp4Mjc5MTMzX3htYWNfYmFzZShldGgpOwpcdFx0ZGV2X2luZm8oZXRoLT5kZXYsClx0XHRcdCAiRzc2MTVfWE1BQyBpZj0lcyBzcGQ9JWQgeGI9JSN4IFRYX0NUUkw9JSN4IFJYX0NUUkw9JSN4IERVUExFWD0lI3ggTUlTQz0lI3ggU09QQ19SRFk9JSN4IFNPUENfU0VORD0lI3ggUlI9JSN4IFRPPSUjeCBSRVE9JSN4IFhQQ1NfZDNyMD0lI3ggZDNyMT0lI3ggZDNyOD0lI3ggZDMwcjg9JSN4IGQzMHI5PSUjeFxcbiIsClx0XHRcdCBwaHlfbW9kZXMoaW50ZXJmYWNlKSwgc3BlZWQsIHp4Mjc5MTMzX3htYWNfYmFzZShldGgpLApcdFx0XHQgcmVhZGwoX2d4ICsgWlgyNzkxMzNfWE1BQ19UWF9DVFJMKSwKXHRcdFx0IHJlYWRsKF9neCArIFpYMjc5MTMzX1hNQUNfUlhfQ1RSTCksClx0XHRcdCByZWFkbChfZ3ggKyBaWDI3OTEzM19YTUFDX0RVUExFWCksClx0XHRcdCByZWFkbChfZ3ggKyBaWDI3OTEzM19YTUFDX01JU0NfQ0ZHKSwKXHRcdFx0IHJlYWRsKGV0aC0+YmFzZSArIHp4Mjc5MTMzX3htYWNfc29wY19yZWFkeV9yZWcoZXRoKSksClx0XHRcdCByZWFkbChldGgtPmJhc2UgKyB6eDI3OTEzM194bWFjX3NvcGNfc2VuZF9yZWcoZXRoKSksClx0XHRcdCByZWFkbChldGgtPmJhc2UgKyBaWDI3OTEzM19TT1BDX1JSNSksClx0XHRcdCByZWFkbChldGgtPmJhc2UgKyBaWDI3OTEzM19TT1BDX1RPX1NNQUM1KSwKXHRcdFx0IHJlYWRsKGV0aC0+YmFzZSArIFpYMjc5MTMzX1NPUENfUkVRX1NNQUM1KSwKXHRcdFx0IHp4Mjc5MTMzX3hwY3NfcmVhZChldGgsIDMsIDApLApcdFx0XHQgengyNzkxMzNfeHBjc19yZWFkKGV0aCwgMywgMSksClx0XHRcdCB6eDI3OTEzM194cGNzX3JlYWQoZXRoLCAzLCA4KSwKXHRcdFx0IHp4Mjc5MTMzX3hwY3NfcmVhZChldGgsIDMwLCA4KSwKXHRcdFx0IHp4Mjc5MTMzX3hwY3NfcmVhZChldGgsIDMwLCA5KSk7Clx0fQpvdXRfdW5sb2NrOicnJwoKCmRlZiBwYXRjaF9maWxlKHBhdGgsIGFuY2hvciwgYWRkLCB0YWcpOgogICAgcyA9IG9wZW4ocGF0aCwgZW5jb2Rpbmc9J3V0Zi04JykucmVhZCgpCiAgICBzID0gcy5yZXBsYWNlKCdcclxuJywgJ1xuJykKICAgIGlmIHRhZyBpbiBzOgogICAgICAgIHByaW50KCclczogYWxyZWFkeSBwYXRjaGVkLCBza2lwJyAlIHBhdGgpCiAgICAgICAgcmV0dXJuIFRydWUKICAgIG4gPSBzLmNvdW50KGFuY2hvcikKICAgIGlmIG4gIT0gMToKICAgICAgICBwcmludCgnRkFJTCAlczogYW5jaG9yIGNvdW50PSVkJyAlIChwYXRoLCBuKSkKICAgICAgICByZXR1cm4gRmFsc2UKICAgIHMgPSBzLnJlcGxhY2UoYW5jaG9yLCBhZGQpCiAgICBvcGVuKHBhdGgsICd3JywgZW5jb2Rpbmc9J3V0Zi04JywgbmV3bGluZT0nXG4nKS53cml0ZShzKQogICAgcHJpbnQoJyVzOiBwYXRjaGVkIE9LJyAlIHBhdGgpCiAgICByZXR1cm4gVHJ1ZQoKCmRlZiBtYWluKCk6CiAgICBpZiBsZW4oc3lzLmFyZ3YpICE9IDM6CiAgICAgICAgcHJpbnQoJ3VzYWdlOiBmaXhfc2VyZGVzX2R1bXAucHkgPHVuaS1zZXJkZXMuYz4gPHp4Mjc5MTMzLW1hYy5jPicpCiAgICAgICAgcmV0dXJuIDIKICAgIG9rMSA9IHBhdGNoX2ZpbGUoc3lzLmFyZ3ZbMV0sIFNFUkRFU19BTkNIT1IsIFNFUkRFU19BREQsICdHNzYxNV9TRVJERVMgaWY9JykKICAgIG9rMiA9IHBhdGNoX2ZpbGUoc3lzLmFyZ3ZbMl0sIE1BQ19BTkNIT1IsIE1BQ19BREQsICdHNzYxNV9YTUFDIGlmPScpCiAgICBpZiBub3QgKG9rMSBhbmQgb2syKToKICAgICAgICByZXR1cm4gMQogICAgcHJpbnQoJ1NFUkRFU19EVU1QX0ZJWF9PSycpCiAgICByZXR1cm4gMAoKCmlmIF9fbmFtZV9fID09ICdfX21haW5fXyc6CiAgICBzeXMuZXhpdChtYWluKCkpCg==' | base64 -d > /tmp/fix_serdes_dump.py
+          python3 /tmp/fix_serdes_dump.py "$U/phy-zx279133-uni-serdes.c" "$Z/zx279133-mac.c"
+          grep -q 'G7615_SERDES if=' "$U/phy-zx279133-uni-serdes.c"
+          grep -q 'G7615_XMAC if=' "$Z/zx279133-mac.c"
+          echo 'SERDES_DUMP_INJECTED_OK'
+
       - name: Build firmware
         run: |
           make -j$(nproc) || (echo 'parallel build failed, retry serial with logs' && make -j1 V=s)
@@ -290,6 +311,12 @@ jobs:
           grep -q 'bool xmac_reinit_needed;' "$ZV/zx279133.h" || { echo 'FAIL: xmac_reinit flag missing'; exit 1; }
           grep -q 'SGMII re-init after SerDes mode switch' "$ZV/zx279133-mac.c" || { echo 'FAIL: SGMII re-init logic missing'; exit 1; }
           echo 'XMAC_REINIT_VERIFY_OK'
+          echo '--- verify SerDes/XMAC/XPCS diagnostic dumps compiled in ---'
+          UV=$(ls -d build_dir/target-*/linux-zte_zx279133/linux-*/drivers/phy/zte 2>/dev/null | head -1)
+          test -n "$UV"
+          grep -q 'G7615_SERDES if=' "$UV/phy-zx279133-uni-serdes.c" || { echo 'FAIL: SerDes dump missing'; exit 1; }
+          grep -q 'G7615_XMAC if=' "$ZV/zx279133-mac.c" || { echo 'FAIL: XMAC/XPCS dump missing'; exit 1; }
+          echo 'SERDES_DUMP_VERIFY_OK'
 
       - name: List output
         run: |
@@ -315,4 +342,4 @@ jobs:
           gh release create "$TAG" bin/targets/zte/zx279133/*g7615v2* \
             --repo "${{ github.repository }}" \
             --title "ZWRT G7615V2 ($TAG)" \
-            --notes "Build from fxfall/ZWRT pinned ad4ee5a (last validated tree). PCIe: force full SerDes init for both RCs (fix pcie1 14c3:7906 enumeration). CONFIG_DEVMEM enabled for retrain debugging. CN timezone + Chinese LuCI. RTL8221B SerDes root-cause fix: ALDPS PHYCR1 to VEND2 + ctrl3 active modes 0x12/0x1f (fix 2.5G -110/RX=0). Plus issue#154 XMAC SGMII re-init after SerDes mode switch (fix lan1 RX dead). mt7915 eeprom warn downgraded to dbg. Test build."
+            --notes "Build from fxfall/ZWRT pinned ad4ee5a (last validated tree). DIAGNOSTIC BUILD: adds dev_info dumps (G7615_SERDES / G7615_XMAC tags) of Uni SerDes 0x54/0xcc/0xd0/0xe4 (+PLL_LOCK/RX_LOS/CDR_LOCK), XMAC TX_CTRL/sopc_*, and XPCS devad3/30 for issue#154 forensics (userland /dev/mem blocked by STRICT_DEVMEM). Read-only dumps; no logic change. Retains: PCIe full SerDes init (fix pcie1 14c3:7906), ALDPS VEND2 + ctrl3 0x12/0x1f (-110 fix), issue#154 XMAC SGMII re-init. CN timezone + Chinese LuCI. mt7915 eeprom warn downgraded to dbg."
