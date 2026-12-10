@@ -108,15 +108,17 @@ jobs:
           open(p, 'w', encoding='utf-8').write(s)
           print('ALDPS_VEND2_OK')
 
-          # 728: ctrl3_ok comment claims it catches HiSGMII 0x12 but the code
-          # only checks 0x16 (2500BASEX) and 0x02 (SGMII). G7615V2 RTL8221B
-          # sits at 0x9412 (ctrl3 mode 0x12); not matching it forces a needless
-          # PHY_HOLD re-arm on every config_init which intermittently times
-          # out (-110) and leaves the SerDes half-initialised (RX=0).
+          # 728: ctrl3_ok only checks 0x16 (2500BASEX), 0x02 (SGMII) and,
+          # after our earlier fix, 0x12 (HiSGMII). G7615V2 RTL8221B actually
+          # reads 0x941f at the 2nd config_init (CTRL3_MODE_MASK=0x3f -> mode
+          # 0x1f); not matching it re-runs the PHY_HOLD handshake on every
+          # attach, which times out (-110) and leaves SerDes half-initialised
+          # (RX=0). Accept 0x1f as an active mode so an already-armed PHY
+          # (75b5[3:0]==8, force=0) skips the needless re-arm.
           q = 'target/linux/zte/patches-7.3/728-net-zx279133-rtl8221b-serdes-sopc-fix.patch'
           t = open(q, encoding='utf-8').read()
           old = 'ctrl3_ok = ctrl3_mode == RTL822X_VND1_SERDES_CTRL3_MODE_2500BASEX ||'
-          new = 'ctrl3_ok = ctrl3_mode == RTL822X_VND1_SERDES_CTRL3_MODE_2500BASEX || ctrl3_mode == 0x12 ||'
+          new = 'ctrl3_ok = ctrl3_mode == RTL822X_VND1_SERDES_CTRL3_MODE_2500BASEX || ctrl3_mode == 0x12 || ctrl3_mode == 0x1f ||'
           assert t.count(old) == 1, ('ctrl3', t.count(old))
           t = t.replace(old, new)
           open(q, 'w', encoding='utf-8').write(t)
@@ -124,7 +126,7 @@ jobs:
           PY
           echo '--- verify both patches edited in place ---'
           grep -q 'MDIO_MMD_VEND2, RTL8221B_PHYCR1' target/linux/generic/pending-6.12/720-04-net-phy-realtek-setup-aldps.patch
-          grep -q 'ctrl3_mode == 0x12' target/linux/zte/patches-7.3/728-net-zx279133-rtl8221b-serdes-sopc-fix.patch
+          grep -q 'ctrl3_mode == 0x1f' target/linux/zte/patches-7.3/728-net-zx279133-rtl8221b-serdes-sopc-fix.patch
           echo 'RTL8221B_SERDES_FIX_OK'
 
       - name: Free disk space
@@ -207,7 +209,7 @@ jobs:
           python3 /tmp/fix_realtek_73.py "$F"
           grep -q 'MDIO_MMD_VEND2,\|G7615_RTL8221B_PHYCR1' "$F"
           grep -q 'G7615_RTL8221B_PHYCR1' "$F"
-          grep -q 'ctrl3_mode == 0x12' "$F" || { echo 'FAIL: ctrl3 HiSGMII patch missing'; exit 1; }
+          grep -q 'ctrl3_mode == 0x1f' "$F" || { echo 'FAIL: ctrl3 active-mode 0x1f patch missing'; exit 1; }
           echo 'KERNEL_SOURCE_RTL8221B_FIX_OK'
 
       - name: Build firmware
@@ -239,7 +241,7 @@ jobs:
           test -n "$R"
           grep -q 'G7615_RTL8221B_PHYCR1' "$R/realtek_main.c" || { echo 'FAIL: ALDPS VEND2 fix missing from compiled source'; exit 1; }
           grep -q 'MDIO_MMD_VEND2, RTL8221B_PHYCR1' "$R/realtek_main.c" || echo 'NOTE: 6.12 ALDPS patch not applied (expected on 7.3); using G7615_* defines instead'
-          grep -q 'ctrl3_mode == 0x12' "$R/realtek_main.c" || { echo 'FAIL: ctrl3 HiSGMII 0x12 missing'; exit 1; }
+          grep -q 'ctrl3_mode == 0x1f' "$R/realtek_main.c" || { echo 'FAIL: ctrl3 active-mode 0x1f missing'; exit 1; }
           # 731 must be gone: lan1 keeps SGMII+2500BASE-X dual capability
           M=$(ls -d build_dir/target-*/linux-*/linux-*/drivers/net/ethernet/zte 2>/dev/null | head -1)
           test -n "$M"
@@ -288,4 +290,4 @@ jobs:
           gh release create "$TAG" bin/targets/zte/zx279133/*g7615v2* \
             --repo "${{ github.repository }}" \
             --title "ZWRT G7615V2 ($TAG)" \
-            --notes "Build from fxfall/ZWRT master. PCIe: force full SerDes init for both RCs (fix pcie1 14c3:7906 enumeration). CONFIG_DEVMEM enabled for retrain debugging. CN timezone + Chinese LuCI. RTL8221B SerDes root-cause fix: ALDPS PHYCR1 to VEND2 + ctrl3 HiSGMII 0x12 (fix 2.5G -110/RX=0). mt7915 eeprom warn downgraded to dbg. Test build."
+            --notes "Build from fxfall/ZWRT master. PCIe: force full SerDes init for both RCs (fix pcie1 14c3:7906 enumeration). CONFIG_DEVMEM enabled for retrain debugging. CN timezone + Chinese LuCI. RTL8221B SerDes root-cause fix: ALDPS PHYCR1 to VEND2 + ctrl3 active modes 0x12/0x1f (fix 2.5G -110/RX=0). mt7915 eeprom warn downgraded to dbg. Test build."
