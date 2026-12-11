@@ -21,7 +21,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: fxfall/ZWRT
-          ref: 34ce6d0d9064a4cb76568caeda462c6d5a0cbdf0
+          ref: 7f836f1cc6b18e57b49e59a915d069b2a87bf9d5
           fetch-depth: 1
 
       - name: Add zxmac-dbg kmod (XMAC/PCS register harness)
@@ -143,6 +143,8 @@ jobs:
           done
           echo '--- initramfs ---'
           grep -i 'INITRAMFS' .config | head -20
+          echo '--- ZX279201 companion fix (lan1 2.5G, Fixes #178) ---'
+          grep -q '^CONFIG_PACKAGE_kmod-zte-zx279201=y' .config && echo 'OK kmod-zte-zx279201 selected' || { echo 'FAIL: kmod-zte-zx279201 not selected (ZX201 companion fix missing)'; exit 1; }
 
       - name: Download sources
         run: |
@@ -171,6 +173,11 @@ jobs:
           echo '--- NEXT v3.0 markers ---'
           ls -d build_dir/target-*/linux-zte_zx279133/linux-*/drivers/net/ethernet/zte/zx279133-pon-serdes.c >/dev/null 2>&1 && echo 'OK pon-serdes HAL present' || true
           grep -q 'ZWRT' bin/targets/zte/zx279133/*g7615v2*.manifest 2>/dev/null && echo 'OK ZWRT branding' || true
+          echo '--- ZX279201 companion fix verification (Fixes #178) ---'
+          grep -q 'kmod-zte-zx279201' bin/targets/zte/zx279133/*g7615v2*.manifest || { echo 'FAIL: kmod-zte-zx279201 missing from image manifest'; exit 1; }
+          DTSV=$(ls build_dir/target-*/linux-zte_zx279133/linux-*/arch/arm64/boot/dts/zte/zx279133-zte-g7615v2.dtb 2>/dev/null | head -1)
+          test -n "$DTSV" || { echo 'FAIL: g7615v2 dtb not built'; exit 1; }
+          echo 'OK ZX279201 companion driver packaged + g7615v2 dtb built'
           echo 'NEXT_DRIVER_VERIFY_OK'
 
       - name: List output
@@ -197,4 +204,4 @@ jobs:
           gh release create "$TAG" bin/targets/zte/zx279133/*g7615v2* \
             --repo "${{ github.repository }}" \
             --title "ZWRT G7615V2 ($TAG)" \
-            --notes "Build from fxfall/ZWRT NEXT branch 34ce6d0d (Next v3.0). Includes all master fixes (733/734/242/c355bebe) plus NEXT v3.0: ZFP microcode 4-zone replan + zte-core 7-pkg split + zwrt-ppu-selftest, PON quiesce no longer soft-resets active PON MAC / isolates SerDes (fixes reboot/sysupgrade hard-hang), WiFi D-15 Fake-IP bypass + WOE direct-TUN fastpath, PON mode capability restriction, crypto kTLS kTLS optimisations, debranded zx279133-ge + PHY/PON SerDes HAL. Native mt76 (WOE) Wi-Fi retained. Local extras: CN timezone + Chinese LuCI, preloaded MT7916 EEPROM, mt7915 eeprom warn->dbg, DEVMEM. NOTE: lan1 2.5G link-up issue (#164/#168) NOT expected to be fixed by NEXT - 733/734 unchanged."
+            --notes "Build from fxfall/ZWRT NEXT branch 7f836f1c (Next v3.0). KEY FIX: lan1 2.5G now attached via ZX279201 companion switch (commit 6c565e507b, Fixes #178/#180) - DTS enables &ssp0 zx279201 with port@3 2500BASE-X to RTL8221B, GPIO16 (gpio1.0) PHY reset on &mdio0, &nppt eth0 switched to 10GBASE-R UNI57 conduit, kmod-zte-zx279201 added with PPU zfp-x2g5 offload. Root cause: previous builds wrongly wired RTL8221B directly to SoC XMAC0; real topology routes the 2.5G PHY through ZX279201 XMAC3/SerDes3. Also includes all master fixes (733/734/242/c355bebe) + NEXT v3.0: ZFP microcode v2 4-zone replan + zte-core 7-pkg split + zwrt-ppu-selftest, PON quiesce safe reboot, WiFi D-15 Fake-IP bypass + WOE direct-TUN, PON mode capability restriction, crypto kTLS optimisations, debranded zx279133-ge + PHY/PON SerDes HAL, mxl-gpy defer SGMII until copper link-up, PON UNI bridge-port ME84 filter. Native mt76 (WOE) Wi-Fi retained. Local extras: CN timezone + Chinese LuCI, preloaded MT7916 EEPROM, mt7915 eeprom warn->dbg, zxmac-dbg kmod harness for register dump."
