@@ -188,8 +188,14 @@ jobs:
             'CONFIG_PACKAGE_block-mount=y' \
             'CONFIG_PACKAGE_kmod-zxmac-dbg=y' \
             'CONFIG_PACKAGE_luci-app-openclash=y' \
+            '# CONFIG_RUBY_ENABLE_YJIT is not set' \
             > .config
           make defconfig
+          echo '--- force-disable Ruby YJIT to avoid rust/host toolchain (rust 1.96 CI-LLVM 404) ---'
+          # aarch64 defaults YJIT=y -> pulls rust/host -> rustc bootstrap tries to fetch
+          # ci-artifacts.rust-lang.org LLVM which 404s. OpenClash does not need YJIT.
+          sed -i 's/^CONFIG_RUBY_ENABLE_YJIT=y/# CONFIG_RUBY_ENABLE_YJIT is not set/' .config
+          grep -q '^CONFIG_RUBY_ENABLE_YJIT=y' .config && { echo 'FAIL: YJIT still enabled, rust would be pulled in'; exit 1; } || echo 'OK YJIT disabled (no rust/host)'
           grep -q '^CONFIG_PACKAGE_kmod-zxmac-dbg=y' .config || { echo 'FAIL: zxmac-dbg package not selected by defconfig'; exit 1; }
           echo 'OK zxmac-dbg selected'
           echo '--- final target/profile ---'
