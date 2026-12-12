@@ -49,6 +49,47 @@ jobs:
           echo '--- tweaks script ---'
           cat files/etc/uci-defaults/99-zte-tweaks
 
+      - name: Prebake clash.meta core (offline-ready)
+        run: |
+          set -e
+          # OpenClash meta core for aarch64, from the exact core branch revision it expects.
+          # Pinning both URL revision and sha256 so the baked core == core_version (alpha-gbc76c13)
+          # -> openclash_core.sh sees CORE_CV == CORE_LV and skips any online download.
+          CORE_URL='https://cdn.jsdelivr.net/gh/vernesong/OpenClash@core/master/meta/clash-linux-arm64.tar.gz'
+          EXPECT_SHA='aae510c46001b8784b1480be94c3c740db9b387e5419604abaafa4189cd99c6d'
+          mkdir -p files/etc/openclash/core /tmp/oc
+          curl -fsSL --retry 5 --retry-delay 3 "$CORE_URL" -o /tmp/oc/clash-linux-arm64.tar.gz
+          GOT_SHA=$(sha256sum /tmp/oc/clash-linux-arm64.tar.gz | awk '{print $1}')
+          echo "core sha256: $GOT_SHA"
+          test "$GOT_SHA" = "$EXPECT_SHA" || { echo "FAIL: core sha256 mismatch (expected $EXPECT_SHA)"; exit 1; }
+          tar xzf /tmp/oc/clash-linux-arm64.tar.gz -C /tmp/oc
+          test -x /tmp/oc/clash
+          install -m 4755 /tmp/oc/clash files/etc/openclash/core/clash_meta
+          echo '--- baked core ---'
+          ls -l files/etc/openclash/core/clash_meta
+          sha256sum files/etc/openclash/core/clash_meta
+          # verify ELF is aarch64 (e_machine=183 little-endian at offset 18)
+          python3 -c "import struct,sys; d=open('files/etc/openclash/core/clash_meta','rb').read(20); assert d[4]==2 and struct.unpack_from('<H',d,18)[0]==183, 'not aarch64'; print('ELF aarch64 OK')"
+          echo 'CORE_PREBAKE_OK'
+
+      - name: Configure OpenClash for baked core
+        run: |
+          set -e
+          cat > files/etc/uci-defaults/98-openclash-core <<'EOF'
+          #!/bin/sh
+          # Use the pre-baked clash_meta core baked into the image; no online download needed.
+          uci -q set openclash.config.core_version='arm64'
+          uci -q set openclash.config.small_flash_memory='0'
+          uci -q set openclash.config.core_type='Meta'
+          uci -q set openclash.config.release_branch='master'
+          uci -q set openclash.config.auto_update='0'
+          uci -q commit openclash
+          exit 0
+          EOF
+          chmod +x files/etc/uci-defaults/98-openclash-core
+          echo '--- openclash core defaults ---'
+          cat files/etc/uci-defaults/98-openclash-core
+
       - name: Preload real MT7916 EEPROM (native mt76 caldata hotplug)
         run: |
           set -e
@@ -105,10 +146,27 @@ jobs:
             python3-pyelftools qemu-utils re2c rsync scons squashfs-tools subversion swig texinfo uglifyjs \
             upx-ucl unzip vim wget xmlto xxd zlib1g-dev zstd
 
+      - name: Add OpenClash feed
+        run: |
+          set -e
+          echo '--- original feeds.conf.default ---'
+          cat feeds.conf.default
+          # OpenClash: pure LuCI app (PKGARCH:=all), pinned for reproducibility
+          cat > feeds.tmp <<'EOF'
+          src-git openclash https://github.com/vernesong/OpenClash.git;e553e82e01c697aefbe1555261a503f425e00ccd
+          EOF
+          cat feeds.conf.default >> feeds.tmp
+          mv feeds.tmp feeds.conf.default
+          echo '--- final feeds.conf.default ---'
+          cat feeds.conf.default
+
       - name: Init feeds
         run: |
           ./scripts/feeds update -a
           ./scripts/feeds install -a
+          echo '--- openclash feed present? ---'
+          test -d feeds/openclash/luci-app-openclash || { echo 'FAIL: openclash feed not installed'; exit 1; }
+          echo 'OK openclash feed installed'
 
       - name: Generate G7615V2 config
         run: |
@@ -129,6 +187,7 @@ jobs:
             'CONFIG_PACKAGE_kmod-fs-vfat=y' \
             'CONFIG_PACKAGE_block-mount=y' \
             'CONFIG_PACKAGE_kmod-zxmac-dbg=y' \
+            'CONFIG_PACKAGE_luci-app-openclash=y' \
             > .config
           make defconfig
           grep -q '^CONFIG_PACKAGE_kmod-zxmac-dbg=y' .config || { echo 'FAIL: zxmac-dbg package not selected by defconfig'; exit 1; }
@@ -138,7 +197,7 @@ jobs:
           echo '--- wifi/driver packages ---'
           grep -E '^CONFIG_PACKAGE_(kmod-mt7915e|kmod-mt7916-firmware|wpad-openssl|zte-wlan-caldata)=' .config || true
           echo '--- added packages actually enabled? ---'
-          for p in luci-i18n-base-zh-cn luci-i18n-firewall-zh-cn luci-app-ttyd usbutils kmod-usb-xhci-hcd kmod-usb-storage kmod-fs-ext4 kmod-fs-vfat block-mount; do
+          for p in luci-i18n-base-zh-cn luci-i18n-firewall-zh-cn luci-app-ttyd luci-app-openclash ruby ruby-yaml dnsmasq-full kmod-tun usbutils kmod-usb-xhci-hcd kmod-usb-storage kmod-fs-ext4 kmod-fs-vfat block-mount; do
             if grep -q "^CONFIG_PACKAGE_$p=y" .config; then echo "OK   $p"; else echo "MISS $p"; fi
           done
           echo '--- initramfs ---'
@@ -179,6 +238,21 @@ jobs:
           test -n "$DTSV" || { echo 'FAIL: g7615v2 dtb not built'; exit 1; }
           echo 'OK ZX279201 companion driver packaged + g7615v2 dtb built'
           echo 'NEXT_DRIVER_VERIFY_OK'
+          echo '--- OpenClash verification ---'
+          grep -q '^CONFIG_PACKAGE_luci-app-openclash=y' .config || { echo 'FAIL: luci-app-openclash not selected in .config'; exit 1; }
+          grep -q 'luci-app-openclash' bin/targets/zte/zx279133/*g7615v2*.manifest || { echo 'FAIL: luci-app-openclash missing from image manifest'; exit 1; }
+          echo 'OK luci-app-openclash packaged into image'
+          echo '--- OpenClash key deps resolved? ---'
+          for pk in ruby ruby-yaml dnsmasq-full kmod-tun bash; do
+            grep -q "CONFIG_PACKAGE_$pk=y" .config && echo "OK   $pk" || echo "INFO $pk (check dep resolution)"
+          done
+          echo '--- prebaked clash_meta core in image? ---'
+          CORE=$(find build_dir/target-*/root-*/ -path '*/etc/openclash/core/clash_meta' 2>/dev/null | head -1)
+          test -n "$CORE" || { echo 'FAIL: prebaked clash_meta core not in rootfs'; exit 1; }
+          ls -l "$CORE"
+          test "$(stat -c %s "$CORE")" -gt 10000000 || { echo 'FAIL: baked core too small'; exit 1; }
+          echo 'OK prebaked clash_meta core in image (offline-ready)'
+          echo 'OPENCLASH_VERIFY_OK'
 
       - name: List output
         run: |
@@ -204,4 +278,4 @@ jobs:
           gh release create "$TAG" bin/targets/zte/zx279133/*g7615v2* \
             --repo "${{ github.repository }}" \
             --title "ZWRT G7615V2 ($TAG)" \
-            --notes "Build from fxfall/ZWRT NEXT branch 7f836f1c (Next v3.0). KEY FIX: lan1 2.5G now attached via ZX279201 companion switch (commit 6c565e507b, Fixes #178/#180) - DTS enables &ssp0 zx279201 with port@3 2500BASE-X to RTL8221B, GPIO16 (gpio1.0) PHY reset on &mdio0, &nppt eth0 switched to 10GBASE-R UNI57 conduit, kmod-zte-zx279201 added with PPU zfp-x2g5 offload. Root cause: previous builds wrongly wired RTL8221B directly to SoC XMAC0; real topology routes the 2.5G PHY through ZX279201 XMAC3/SerDes3. Also includes all master fixes (733/734/242/c355bebe) + NEXT v3.0: ZFP microcode v2 4-zone replan + zte-core 7-pkg split + zwrt-ppu-selftest, PON quiesce safe reboot, WiFi D-15 Fake-IP bypass + WOE direct-TUN, PON mode capability restriction, crypto kTLS optimisations, debranded zx279133-ge + PHY/PON SerDes HAL, mxl-gpy defer SGMII until copper link-up, PON UNI bridge-port ME84 filter. Native mt76 (WOE) Wi-Fi retained. Local extras: CN timezone + Chinese LuCI, preloaded MT7916 EEPROM, mt7915 eeprom warn->dbg, zxmac-dbg kmod harness for register dump."
+            --notes "Build from fxfall/ZWRT NEXT branch 7f836f1c (Next v3.0). KEY FIX: lan1 2.5G now attached via ZX279201 companion switch (commit 6c565e507b, Fixes #178/#180) - DTS enables &ssp0 zx279201 with port@3 2500BASE-X to RTL8221B, GPIO16 (gpio1.0) PHY reset on &mdio0, &nppt eth0 switched to 10GBASE-R UNI57 conduit, kmod-zte-zx279201 added with PPU zfp-x2g5 offload. Root cause: previous builds wrongly wired RTL8221B directly to SoC XMAC0; real topology routes the 2.5G PHY through ZX279201 XMAC3/SerDes3. Also includes all master fixes (733/734/242/c355bebe) + NEXT v3.0: ZFP microcode v2 4-zone replan + zte-core 7-pkg split + zwrt-ppu-selftest, PON quiesce safe reboot, WiFi D-15 Fake-IP bypass + WOE direct-TUN, PON mode capability restriction, crypto kTLS optimisations, debranded zx279133-ge + PHY/PON SerDes HAL, mxl-gpy defer SGMII until copper link-up, PON UNI bridge-port ME84 filter. Native mt76 (WOE) Wi-Fi retained. Local extras: CN timezone + Chinese LuCI, preloaded MT7916 EEPROM, mt7915 eeprom warn->dbg, zxmac-dbg kmod harness for register dump. ADDED: OpenClash 0.48.002 (vernesong/OpenClash e553e82e) - pure LuCI app with ruby/ruby-yaml, dnsmasq-full, kmod-tun, bash deps. clash.meta aarch64 core (alpha-gbc76c13, sha256 aae510c4...) PRE-BAKED into /etc/openclash/core/clash_meta with uci defaults -> offline-ready, no online core download needed."
