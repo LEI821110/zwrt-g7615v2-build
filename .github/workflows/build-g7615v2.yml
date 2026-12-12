@@ -153,7 +153,7 @@ jobs:
           cat feeds.conf.default
           # OpenClash: pure LuCI app (PKGARCH:=all), pinned for reproducibility
           cat > feeds.tmp <<'EOF'
-          src-git openclash https://github.com/vernesong/OpenClash.git;e553e82e01c697aefbe1555261a503f425e00ccd
+          src-git openclash https://github.com/vernesong/OpenClash.git^e553e82e01c697aefbe1555261a503f425e00ccd
           EOF
           cat feeds.conf.default >> feeds.tmp
           mv feeds.tmp feeds.conf.default
